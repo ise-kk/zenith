@@ -157,6 +157,37 @@ function fitAboveCard() {
   const e = hero.xf(RB, W / 2, CYB, W, H); // v42: tonight's highlight (identity when there is none)
   R = e.R; CX = e.CX; CY = e.CY; heroClip = e.clipTop;
 }
+// v51: map labels are collected while drawing and placed once at the end, most important first. A label that would
+// cover another (or a planet / the Moon) tries the other side, then below, then above; a minor one that still collides
+// is left out (zoom in or tap to see it). Where nothing collides, every label lands exactly where it did before.
+let LBL = null, LBO = null;
+const lblSize = (font) => +(font.match(/([\d.]+)px/) || [0, 12])[1];
+function lbl(prio, text, x, y, font, color, opt = {}) {
+  if (!LBL) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = opt.align || 'left'; ctx.fillText(text, x, y); ctx.textAlign = 'left'; return; }
+  LBL.push({ prio, text, x, y, font, color, align: opt.align || 'left', alts: opt.alts || [], k: LBL.length });
+}
+function lblObstacle(x, y, r) { if (LBO) LBO.push([x - r, y - r, x + r, y + r]); }
+// candidates around a point whose label sits at (x+dx, y+dy): right, left, below right, below left, above right, above left
+function lblAround(px, py, dx, dy, sz) {
+  const lo = py + Math.abs(dy) + sz * 0.85 + 3, hi = py - Math.abs(dy) - sz * 0.25 - 3;
+  return [{ x: px - dx, y: py + dy, align: 'right' }, { x: px + dx, y: lo, align: 'left' }, { x: px - dx, y: lo, align: 'right' }, { x: px + dx, y: hi, align: 'left' }, { x: px - dx, y: hi, align: 'right' }];
+}
+function placeLabels() {
+  const boxes = LBO.slice(), out = [];
+  for (const L of LBL.slice().sort((a, b) => b.prio - a.prio || a.k - b.k)) {
+    ctx.font = L.font; const w = ctx.measureText(L.text).width, sz = lblSize(L.font);
+    const box = (c) => { const x0 = c.align === 'center' ? c.x - w / 2 : c.align === 'right' ? c.x - w : c.x; return [x0 - 1, c.y - sz * 0.85, x0 + w + 1, c.y + sz * 0.22]; };
+    const free = (b) => !boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const cands = [{ x: L.x, y: L.y, align: L.align }, ...L.alts];
+    let c = cands.find(q => free(box(q)));
+    if (!c) { if (L.prio < 85) continue; c = cands[0]; } // the Moon, planets and space stations are always named
+    boxes.push(box(c)); out.push([L, c]);
+  }
+  out.sort((a, b) => a[0].k - b[0].k);
+  for (const [L, c] of out) { ctx.font = L.font; ctx.fillStyle = L.color; ctx.textAlign = c.align; ctx.fillText(L.text, c.x, c.y); }
+  ctx.textAlign = 'left'; LBL = LBO = null;
+}
+
 function draw() {
   fitAboveCard();
   const d = new Date(st.t);
@@ -167,6 +198,7 @@ function draw() {
   lastFrame = { sunAlt: sun.alt, map, sky, date: d };
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  LBL = []; LBO = [];
   const hc = heroClip;
   if (hc > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, hc, W, H - hc); ctx.clip(); }
 
@@ -240,9 +272,8 @@ function draw() {
   ctx.strokeStyle = `rgba(150,170,210,${(linesOn ? 0.2 : 0.055) * (st.focusCon ? 0.5 : 1) * (0.6 + 0.4 * nightK)})`;
   ctx.beginPath(); for (const c of CON) if (c.id !== active) strokeLines(c); ctx.stroke();
   if (linesOn && !st.focusCon) {
-    ctx.font = `500 ${fs(10.5)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(150,165,200,${0.4 * nightK + 0.1})`;
-    for (const c of CON) { if (c.id === active) continue; const h = map(c.lab[0], c.lab[1]); if (h.alt < 8) continue; const [x, y] = proj(h.alt, h.az); ctx.fillText(conName(c), x, y); }
+    const f = `500 ${fs(10.5)}px "Zen Kaku Gothic New", sans-serif`, col = `rgba(150,165,200,${0.4 * nightK + 0.1})`;
+    for (const c of CON) { if (c.id === active) continue; const h = map(c.lab[0], c.lab[1]); if (h.alt < 8) continue; const [x, y] = proj(h.alt, h.az); lbl(30, conName(c), x, y, f, col, { align: 'center', alts: [{ x, y: y - 13, align: 'center' }, { x, y: y + 13, align: 'center' }] }); }
   }
   if (active) {
     const focused = !!st.focusCon;
@@ -287,14 +318,13 @@ function draw() {
   ctx.textAlign = 'left';
   if (active) {
     const aidx = new Set(CON.map((c, i) => c.id === active ? i : -1).filter(i => i >= 0));
-    ctx.font = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = 'rgba(236,232,220,.92)';
-    for (const ss of starScreen) { const s = DATA.stars[ss.i]; if (!aidx.has(s[4]) || s[2] > (st.focusCon ? 3.6 : 2.6)) continue; ctx.fillText(starLabel(ss.i), ss.x + 7, ss.y - 5); }
+    const f = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`;
+    for (const ss of starScreen) { const s = DATA.stars[ss.i]; if (!aidx.has(s[4]) || s[2] > (st.focusCon ? 3.6 : 2.6)) continue; lbl(65 - s[2], starLabel(ss.i), ss.x + 7, ss.y - 5, f, 'rgba(236,232,220,.92)', { alts: lblAround(ss.x, ss.y, 7, -5, fs(12)) }); }
     const c0 = CON.find(c => c.id === active);
     const h = map(c0.lab[0], c0.lab[1]);
     if (h.alt > -5) {
       const [x, y] = proj(Math.max(h.alt, 2), h.az);
-      ctx.font = `700 ${fs(17)}px "Shippori Mincho", serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(246,212,140,.95)';
-      ctx.fillText(conName(c0), x, y + 22); ctx.textAlign = 'left';
+      lbl(75, conName(c0), x, y + 22, `700 ${fs(17)}px "Shippori Mincho", serif`, 'rgba(246,212,140,.95)', { align: 'center', alts: [{ x, y: y + 40, align: 'center' }, { x, y: y + 4, align: 'center' }] });
     }
     if (st.focusCon) {
       ctx.font = `${fs(11)}px "JetBrains Mono", monospace`;
@@ -303,13 +333,13 @@ function draw() {
         const hh = map(mo[4], mo[5]); if (hh.alt < 0) continue;
         const [x, y] = proj(hh.alt, hh.az);
         ctx.strokeStyle = 'rgba(160,210,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 6, 4, -0.5, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(170,215,255,.9)'; ctx.fillText(messierShort(mo), x + 9, y + 4);
+        lbl(40, messierShort(mo), x + 9, y + 4, `${fs(11)}px "JetBrains Mono", monospace`, 'rgba(170,215,255,.9)', { alts: lblAround(x, y, 9, 4, fs(11)) });
         mesScreen.push({ x, y, o: { kind: 'messier', m: mo } });
       }
     }
   } else if (st.showLines) {
-    ctx.font = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = `rgba(215,222,236,${0.5 * nightK + 0.15})`;
-    for (const ss of starScreen) { if (DATA.stars[ss.i][2] > 1.6) continue; ctx.fillText(starLabel(ss.i), ss.x + 6, ss.y - 5); }
+    const f = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`, col = `rgba(215,222,236,${0.5 * nightK + 0.15})`;
+    for (const ss of starScreen) { const m = DATA.stars[ss.i][2]; if (m > 1.6) continue; lbl(60 - m, starLabel(ss.i), ss.x + 6, ss.y - 5, f, col, { alts: lblAround(ss.x, ss.y, 6, -5, fs(11)) }); }
   }
 
   radScreen = [];
@@ -320,7 +350,8 @@ function draw() {
     const [x, y] = proj(h.alt, h.az);
     ctx.strokeStyle = 'rgba(242,196,109,.75)'; ctx.lineWidth = 1;
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); ctx.lineTo(x + Math.cos(a) * 15, y + Math.sin(a) * 15); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(242,196,109,.95)'; ctx.font = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('radiant', showerShort(sh)), x + 18, y + 4);
+    lblObstacle(x, y, 15);
+    lbl(70, t('radiant', showerShort(sh)), x + 18, y + 4, `${fs(11)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(242,196,109,.95)', { alts: lblAround(x, y, 18, 4, fs(11)).map(c => ({ ...c, y: c.y === y + 4 ? c.y : c.y > y ? c.y + 10 : c.y - 10 })) });
     radScreen.push({ x, y, o: { kind: 'shower', sh } });
   }
 
@@ -334,7 +365,9 @@ function draw() {
     const rad = Math.max(1.6, Math.min(4.5, 2.4 - m * 0.55));
     ctx.fillStyle = 'rgba(255,236,200,.95)'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
     const pn = planetName(p);
-    ctx.fillStyle = 'rgba(255,226,170,.9)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; if (x > CX + R * 0.6) { ctx.textAlign = 'right'; ctx.fillText(pn, x - 8, y + 4); ctx.textAlign = 'left'; } else ctx.fillText(pn, x + 8, y + 4);
+    lblObstacle(x, y, rad + 1);
+    { const right = x > CX + R * 0.6, al = lblAround(x, y, 8, 4, fs(12)); // near the right rim the name goes on the left, as before
+      lbl(90, pn, right ? x - 8 : x + 8, y + 4, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(255,226,170,.9)', { align: right ? 'right' : 'left', alts: right ? [{ x: x + 8, y: y + 4, align: 'left' }, ...al.slice(1)] : al }); }
     planetHits.push({ kind: 'planet', name: pn, x, y, alt: h.alt, az: h.az, mag: m, o: { kind: 'planet', body: p.body, ja: p.ja, en: p.en } });
   }
   // moon
@@ -375,7 +408,7 @@ function draw() {
     } else {
       ctx.strokeStyle = 'rgba(200,215,240,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.stroke();
     }
-    if (featured) { ctx.fillStyle = vis ? '#f4f8ff' : 'rgba(200,215,240,.6)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(fShort(S.FEATURED[sat.id]) + (vis ? '' : t('inShadow')), x + 8, y - 6); }
+    if (featured) { lblObstacle(x, y, 4); lbl(85, fShort(S.FEATURED[sat.id]) + (vis ? '' : t('inShadow')), x + 8, y - 6, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, vis ? '#f4f8ff' : 'rgba(200,215,240,.6)', { alts: lblAround(x, y, 8, -6, fs(12)) }); }
     satHits.push({ kind: 'sat', name: featured ? fName(S.FEATURED[sat.id]) : sat.name, x, y, ...lk, vis, o: { kind: 'sat', sat } });
   }
   // Starlink trains: only the bunched-up members, only while sunlit against a dark sky
@@ -388,10 +421,11 @@ function draw() {
       if (!head) head = { x, y, lk }; n++;
     }
     if (head && n >= 3) {
-      ctx.fillStyle = 'rgba(236,244,255,.8)'; ctx.font = `500 ${fs(11.5)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('trainShort'), head.x + 8, head.y - 6);
+      lbl(80, t('trainShort'), head.x + 8, head.y - 6, `500 ${fs(11.5)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(236,244,255,.8)', { alts: lblAround(head.x, head.y, 8, -6, fs(11.5)) });
       satHits.push({ kind: 'train', name: t('train'), x: head.x, y: head.y, ...head.lk, vis: true, o: { kind: 'train', g: c.g.id } });
     }
   }
+  placeLabels();
   // the selected / searched-for object: tonight's path across the sky (hour marks), and a gold ring that breathes gently
   if (st.sel) {
     const path = OI.tonightPath(st.sel);
@@ -495,7 +529,8 @@ function drawMoon(x, y, r, frac, phaseDeg, mh, map) {
   ctx.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = 'rgba(230,234,242,.85)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('moon'), x + r + 6, y + 4);
+  lblObstacle(x, y, r + 1);
+  lbl(100, t('moon'), x + r + 6, y + 4, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(230,234,242,.85)', { alts: lblAround(x, y, r + 6, 4, fs(12)) });
 }
 
 function drawPass(p, focused) {
