@@ -6,8 +6,8 @@ import { orbitOf, describeSat, BRIGHT_MAG } from './satinfo.js';
 import { t, JA, kmText, magWord } from './i18n.js';
 import { conName, starLabel, planetName, showerName } from './names.js';
 import { createPhoto } from './photo.js';
+import { OUTER, ASTEROIDS, asteroidAt, asteroidsFresh } from './minor.js';
 const D2R = Math.PI / 180;
-const FEW_MAG = 2.5; // 'few' display level: 1st and 2nd-magnitude stars (a '2等星' is up to 2.5) + planets, Moon
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -43,9 +43,10 @@ function basisFromEuler(a, b, g) {
 }
 
 export function createAR(deps) {
-  const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP } = deps;
+  const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky } = deps;
   const magL = (m) => (JA ? `${mag(m)}等` : `mag ${mag(m)}`);
   const fShort = (f) => (JA ? f.short : f.shortEn || f.short);
+  let extraCache = { k: '', v: [] }; // v51: telescope planets and asteroids, per minute
   let sel = null, satSel = null, aimObj = null, aimTarget = null, satPts = [], starPts = [], plPtsLast = [], lastCard = 0, arTarget = null;
   const root = $('ar'), cv = $('arc'), ctx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, on = false, raf = 0;
@@ -60,8 +61,10 @@ export function createAR(deps) {
   const loadCal = () => { try { const o = JSON.parse(localStorage.getItem(CAL_KEY) || 'null'); return o && o.fn > 0.2 && o.fn < 3 ? o : null; } catch (e) { return null; } };
   let cal = loadCal();
   function saveCal(o) { cal = o; try { if (o) localStorage.setItem(CAL_KEY, JSON.stringify(o)); else localStorage.removeItem(CAL_KEY); } catch (e) { } }
-  // v28: display level — 'all' (every figure, as before), 'aim' (only the aimed figure), 'gaze' (just the sky)
-  let view = (() => { try { const v = localStorage.getItem('zenith.arview'); return v === 'aim' || v === 'few' ? v : 'all'; } catch (e) { return 'all'; } })();
+  // v51: the view button steps the sky darkness (都市 → 郊外 → 暗い空, the app-wide setting) and then ながめる (just the sky).
+  // Constellation lines are always drawn: the aimed one in gold, the rest faint. ('all'/'aim'/'few' of v28 are gone.)
+  let view = 'sky';
+  try { localStorage.removeItem('zenith.arview'); } catch (e) { }
   let peekT = 0;
   let zoomK = 1; // camera zoom factor (video and sky together)
   let calib = null, hand = null; // Moon measurement / manual adjustment in progress
@@ -237,7 +240,7 @@ export function createAR(deps) {
     const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
 
     // Milky Way (faint)
-    if (nightK > 0.1 && !cam0 && view !== 'few') {
+    if (nightK > 0.1 && !cam0) {
       DATA.mw.forEach((polys, li) => {
         ctx.fillStyle = `rgba(190,200,230,${(0.03 + li * 0.006) * nightK * Math.max(0, Math.min(1, (sky.lm - 4) / 2))})`;
         ctx.beginPath();
@@ -258,7 +261,7 @@ export function createAR(deps) {
     // constellation figures
     const stroke = (c) => { for (const seg of c.lines) { let prev = null; for (const [ra, dec] of seg) { const h = map(ra, dec); const p = PA(h.alt, h.az); if (p && prev) { ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); } prev = p; } } };
     const gaze = view === 'gaze';
-    if (view === 'all') {
+    if (!gaze) {
       ctx.lineWidth = 1; ctx.strokeStyle = `rgba(150,170,210,${0.12 + 0.1 * nightK})`;
       ctx.beginPath(); for (const c of DATA.cons) if (c.id !== active) stroke(c); ctx.stroke();
     }
@@ -282,7 +285,7 @@ export function createAR(deps) {
     // stars (brighter than the phone's small screen needs: scale radius with fov)
     const zoom = Math.max(0.8, Math.min(2.2, 62 / fov));
     const lm = sky.lm;
-    const lmCut = view === 'few' ? Math.min(lm, FEW_MAG) : lm; // 'few': naked-eye-in-moonlight level
+    const lmCut = lm;
     const labels = [];
     starPts = [];
     for (let i = 0; i < DATA.stars.length; i++) {
@@ -291,7 +294,7 @@ export function createAR(deps) {
       const vec = enu(h.alt, h.az); if (!inView(vec)) continue;
       const p = P(vec); if (!p) continue;
       const air = 1 / Math.max(Math.sin((Math.max(h.alt, 0) + 244 / (165 + 47 * Math.pow(Math.max(h.alt, 0.01), 1.1))) * D2R), 0.02);
-      const m = s[2] + 0.25 * (air - 1); if (m > lm) continue; // 'few' cuts on the catalogue magnitude (the break above)
+      const m = s[2] + 0.25 * (air - 1); if (m > lm) continue;
       const kk = Math.pow(10, -0.4 * (m - lm));
       const rad = Math.min(0.6 + Math.sqrt(kk) * 0.6, 5) * zoom;
       const a = Math.min(1, 0.3 + kk * 0.12);
@@ -332,6 +335,23 @@ export function createAR(deps) {
       if (!(cam0 && dotsOff)) { ctx.fillStyle = 'rgba(255,236,200,.95)'; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill(); }
       if (!gaze) { ctx.fillStyle = 'rgba(255,226,170,.95)'; ctx.fillText(`${planetName(pl)} ${magL(m)}`, p[0] + 10, p[1] + 4); }
       plPts.push({ name: planetName(pl), body: pl.body, m, x: p[0], y: p[1], o: { kind: 'planet', body: pl.body, ja: pl.ja, en: pl.en } });
+    }
+    // v51: Uranus, Neptune, Pluto and the bright asteroids — drawn when the sky setting reaches them, or when searched for
+    const tKey = arTarget ? OI.keyOf(arTarget) : '';
+    // positions change slowly: computed once per minute of sky time (Pluto's ephemeris is not cheap on a phone)
+    const xKey = Math.floor(d.getTime() / 60e3) + ':' + obs.lat + ',' + obs.lon;
+    if (extraCache.k !== xKey) extraCache = { k: xKey, v: [
+      ...OUTER.map(pl => { const o = { kind: 'planet', body: pl.body, ja: pl.ja, en: pl.en, dwarf: !!pl.dwarf }; return { o, h: S.bodyAltAz(pl.body, d, obs), m: A.Illumination(pl.body, d).mag, body: pl.body }; }),
+      ...(asteroidsFresh(d) ? ASTEROIDS : []).map(a => { const q = asteroidAt(a, d); return { o: { kind: 'minor', id: a.id, a }, h: map(q.ra, q.dec), m: q.mag, km: q.delta * A.KM_PER_AU }; }),
+    ] };
+    for (const x of extraCache.v) {
+      const aimed = tKey === OI.keyOf(x.o);
+      if (x.h.alt < -1 || (x.m > lm && !aimed)) continue;
+      const p = PA(x.h.alt, x.h.az); if (!p) continue;
+      const rad = Math.max(1.2, Math.min(3, 2.2 - (x.m - 5) * 0.3)) * zoom;
+      if (!(cam0 && dotsOff)) { ctx.fillStyle = 'rgba(214,232,240,.9)'; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill(); }
+      if (!gaze) { ctx.font = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = 'rgba(200,222,236,.9)'; ctx.fillText(`${OI.nameOf(x.o)} ${magL(x.m)}`, p[0] + 9, p[1] + 4); ctx.font = `500 ${fs(13)}px "Zen Kaku Gothic New", sans-serif`; }
+      plPts.push({ name: OI.nameOf(x.o), body: x.body, km: x.km, m: x.m, x: p[0], y: p[1], o: x.o });
     }
     const mh = S.bodyAltAz(A.Body.Moon, d, obs);
     const mp = PA(mh.alt, mh.az);
@@ -450,7 +470,7 @@ export function createAR(deps) {
       lab.innerHTML = `<b>${esc(nm)}</b><span>${esc(t('arSatLine', info.kind, Math.round(aimObj.lk.height), state))}</span><span class="more">${t('arMore')}</span>`;
       aimTarget = { kind: 'sat', sat: aimObj.sat };
     } else if (aimObj && aimObj.pl) {
-      const km = A.GeoVector(aimObj.pl.body, d, true).Length() * A.KM_PER_AU;
+      const km = aimObj.pl.km ?? A.GeoVector(aimObj.pl.body, d, true).Length() * A.KM_PER_AU;
       lab.innerHTML = `<b>${esc(aimObj.pl.name)}</b><span>${t('arPlLine', mag(aimObj.pl.m), kmText(km))}</span><span class="more">${t('arMore')}</span>`;
       aimTarget = aimObj.pl.o;
     } else if (aimCon) { const c = DATA.cons.find(c => c.id === aimCon); lab.innerHTML = `<b>${esc(conName(c))}</b><span class="more">${t('arMore')}</span>`; aimTarget = { kind: 'con', id: aimCon }; }
@@ -507,7 +527,7 @@ export function createAR(deps) {
     if (aimTarget.kind === 'con') { closeObj(); focusCon(aimTarget.id); }
     else openObj(aimTarget);
   });
-  function setTarget(o) { if (view === 'gaze') setView('all', true); arTarget = o; if (o.kind !== 'con') openObj(o); hint(t('arGuideTo', OI.nameOf(o))); }
+  function setTarget(o) { if (view === 'gaze') setView('sky', true); arTarget = o; if (o.kind !== 'con') openObj(o); hint(t('arGuideTo', OI.nameOf(o))); }
   function drawTarget(d, P, cx, cy) {
     const p = OI.posOf(arTarget, d); if (!p) return;
     const vec = enu(p.alt, p.az), q = P(vec);
@@ -540,14 +560,14 @@ export function createAR(deps) {
   // ---------- photo overlay (field test D) ----------
   let photoOn = false;
   const PH = createPhoto({ $, st, DATA, S, A, t, esc, hm, md, dir, starLabel, planetName, conName, openObj, closeObj, root,
-    onOpen: () => { photoOn = true; closeObj(); endAlign(); closeMenu(); if (view === 'gaze') setView('all', true); },
+    onOpen: () => { photoOn = true; closeObj(); endAlign(); closeMenu(); if (view === 'gaze') setView('sky', true); },
     onClose: () => { photoOn = false; closeObj(); } });
   $('ar-photo').addEventListener('click', () => PH.pick());
 
   function frame() { if (!on) return; if (!photoOn) draw(); raf = requestAnimationFrame(frame); }
 
   async function open() {
-    on = true; root.hidden = false; document.body.classList.add('ar-on'); resize(); frame();
+    on = true; root.hidden = false; document.body.classList.add('ar-on'); setView(view, true); resize(); frame(); // the sky darkness may have changed at home
     const needsTap = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
     if (needsTap) { $('ar-perm').hidden = false; }
     else if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) enableSensors();
@@ -556,7 +576,7 @@ export function createAR(deps) {
   }
   function close() {
     PH.close(); cameraOff(); closeObj(); arTarget = null; $('ar-undo').hidden = true;
-    if (view === 'gaze') { let v = 'all'; try { const q = localStorage.getItem('zenith.arview'); v = q === 'aim' || q === 'few' ? q : 'all'; } catch (e) { } setView(v, true); }
+    if (view === 'gaze') setView('sky', true);
     endAlign(); alignR = null; alignPrev = null;
     on = false; root.hidden = true; document.body.classList.remove('ar-on'); cancelAnimationFrame(raf);
     removeEventListener('deviceorientationabsolute', onAbs); removeEventListener('deviceorientation', onRel);
@@ -676,17 +696,20 @@ export function createAR(deps) {
   $('al-cancel').addEventListener('click', cancelAlign);
 
   // ---------- display level (v28) ----------
-  const VIEWS = ['all', 'aim', 'few', 'gaze'], VL = { all: 'viewAll', aim: 'viewAim', few: 'viewFew', gaze: 'viewGaze' }, VT = { all: 'viewToastAll', aim: 'viewToastAim', few: 'viewToastFew', gaze: 'viewToastGaze' };
+  const SKY_ORDER = ['city', 'suburb', 'dark'], SKY_OPT = { city: 'skyCity', suburb: 'skySuburb', dark: 'skyDarkOpt' };
   function note(txt, ms = 2500) { const n = $('ar-fov'); n.textContent = txt; n.hidden = false; clearTimeout(fovNote.t); fovNote.t = setTimeout(() => { n.hidden = true; }, ms); }
   function setView(v, quiet) {
-    view = v; root.dataset.view = v; root.classList.toggle('gaze', v === 'gaze'); root.classList.remove('peek');
-    $('ar-view-l').textContent = t(VL[v]);
+    view = v; root.dataset.view = v === 'gaze' ? 'gaze' : st.sky; root.classList.toggle('gaze', v === 'gaze'); root.classList.remove('peek');
+    $('ar-view-l').textContent = v === 'gaze' ? t('viewGaze') : t(SKIES[st.sky].key.replace(/S$/, 'N'));
     if (v === 'gaze') { closeObj(); closeMenu(); }
-    if (v !== 'gaze') { try { localStorage.setItem('zenith.arview', v); } catch (e) { } }
-    if (!quiet) note(t(VT[v]), v === 'gaze' ? 3000 : 1800);
+    if (!quiet) note(v === 'gaze' ? t('viewToastGaze') : t('viewToastSky', t(SKY_OPT[st.sky])), v === 'gaze' ? 3000 : 2200);
   }
   function peek() { root.classList.add('peek'); clearTimeout(peekT); peekT = setTimeout(() => root.classList.remove('peek'), 3000); }
-  $('ar-view').addEventListener('click', () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]));
+  $('ar-view').addEventListener('click', () => {
+    if (view === 'gaze') { setSky('city'); setView('sky'); return; }
+    const i = SKY_ORDER.indexOf(st.sky);
+    if (i >= SKY_ORDER.length - 1) setView('gaze'); else { setSky(SKY_ORDER[i + 1]); setView('sky'); }
+  });
   // while peeking, any control press keeps the controls up a little longer
   root.addEventListener('click', e => { if (view === 'gaze' && root.classList.contains('peek') && e.target.closest('button')) peek(); }, true);
   setView(view, true);

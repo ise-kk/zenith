@@ -64,7 +64,7 @@ const st = {
   t: Date.now(), live: true, rate: 1,
   sats: [], passes: [], win: null, events: [], hover: null, focusPass: null, computing: false,
   focusCon: null, showLines: store.get('lines', false),
-  flowTab: store.get('flowTab', 'picks') === 'all' ? 'all' : 'picks',
+  othersOpen: store.get('flowTab', 'picks') === 'all', // v50: the old すべて tab = the other satellites opened
   satFilter: store.get('flowTab', 'picks') === 'all' ? 'all' : 'bright', docked: new Map(),
 };
 
@@ -124,13 +124,15 @@ function bvColor(bv) {
 const STAR_RGB = DATA.stars.map(s => bvColor(s[3]));
 
 // sky brightness from sun altitude -> background + limiting magnitude
+// v50: the label under いまの空 in plain words (昼・夕方・明るい星が見える・ほぼ暗い・夜); the morning side when the Sun is climbing
+const dawnSide = (d, alt) => { const t0 = d ? d.getTime() : st.t; return S.bodyAltAz(A.Body.Sun, new Date(t0 + 10 * 60e3), st.place).alt > alt; }; // the Sun is climbing
 function skyState(sunAlt, d) {
   const lm0 = SKIES[st.sky].lm - (d ? moonPenalty(d) : 0);
   let lm = lm0, top, bottom, label;
   if (sunAlt > 0) { lm = -1; top = [34, 62, 104]; bottom = [92, 128, 170]; label = t('day'); }
-  else if (sunAlt > -6) { const k = -sunAlt / 6; lm = Math.min(lm0, 0 + k * 2); top = mix([30, 52, 92], [14, 24, 52], k); bottom = mix([160, 110, 90], [60, 58, 90], k); label = t('civil'); }
-  else if (sunAlt > -12) { const k = (-sunAlt - 6) / 6; lm = Math.min(lm0, 2 + k * 2); top = mix([14, 24, 52], [6, 10, 24], k); bottom = mix([60, 58, 90], [18, 22, 44], k); label = t('nautical'); }
-  else if (sunAlt > -18) { const k = (-sunAlt - 12) / 6; lm = Math.min(lm0, 4 + k * 2.5); top = mix([6, 10, 24], [3, 5, 12], k); bottom = mix([18, 22, 44], [8, 10, 20], k); label = t('astro'); }
+  else if (sunAlt > -6) { const k = -sunAlt / 6; lm = Math.min(lm0, 0 + k * 2); top = mix([30, 52, 92], [14, 24, 52], k); bottom = mix([160, 110, 90], [60, 58, 90], k); label = t(dawnSide(d, sunAlt) ? 'skyDawn' : 'skyDusk'); }
+  else if (sunAlt > -12) { const k = (-sunAlt - 6) / 6; lm = Math.min(lm0, 2 + k * 2); top = mix([14, 24, 52], [6, 10, 24], k); bottom = mix([60, 58, 90], [18, 22, 44], k); label = t('skyNaut'); }
+  else if (sunAlt > -18) { const k = (-sunAlt - 12) / 6; lm = Math.min(lm0, 4 + k * 2.5); top = mix([6, 10, 24], [3, 5, 12], k); bottom = mix([18, 22, 44], [8, 10, 20], k); label = t('skyAstro'); }
   else { top = [3, 5, 12]; bottom = [8, 10, 20]; label = t('night'); }
   if (st.sky === 'city' && sunAlt < -6) bottom = mix(bottom, [46, 36, 30], 0.6);
   return { lm, top, bottom, label };
@@ -155,6 +157,37 @@ function fitAboveCard() {
   const e = hero.xf(RB, W / 2, CYB, W, H); // v42: tonight's highlight (identity when there is none)
   R = e.R; CX = e.CX; CY = e.CY; heroClip = e.clipTop;
 }
+// v51: map labels are collected while drawing and placed once at the end, most important first. A label that would
+// cover another (or a planet / the Moon) tries the other side, then below, then above; a minor one that still collides
+// is left out (zoom in or tap to see it). Where nothing collides, every label lands exactly where it did before.
+let LBL = null, LBO = null;
+const lblSize = (font) => +(font.match(/([\d.]+)px/) || [0, 12])[1];
+function lbl(prio, text, x, y, font, color, opt = {}) {
+  if (!LBL) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = opt.align || 'left'; ctx.fillText(text, x, y); ctx.textAlign = 'left'; return; }
+  LBL.push({ prio, text, x, y, font, color, align: opt.align || 'left', alts: opt.alts || [], k: LBL.length });
+}
+function lblObstacle(x, y, r) { if (LBO) LBO.push([x - r, y - r, x + r, y + r]); }
+// candidates around a point whose label sits at (x+dx, y+dy): right, left, below right, below left, above right, above left
+function lblAround(px, py, dx, dy, sz) {
+  const lo = py + Math.abs(dy) + sz * 0.85 + 3, hi = py - Math.abs(dy) - sz * 0.25 - 3;
+  return [{ x: px - dx, y: py + dy, align: 'right' }, { x: px + dx, y: lo, align: 'left' }, { x: px - dx, y: lo, align: 'right' }, { x: px + dx, y: hi, align: 'left' }, { x: px - dx, y: hi, align: 'right' }];
+}
+function placeLabels() {
+  const boxes = LBO.slice(), out = [];
+  for (const L of LBL.slice().sort((a, b) => b.prio - a.prio || a.k - b.k)) {
+    ctx.font = L.font; const w = ctx.measureText(L.text).width, sz = lblSize(L.font);
+    const box = (c) => { const x0 = c.align === 'center' ? c.x - w / 2 : c.align === 'right' ? c.x - w : c.x; return [x0 - 1, c.y - sz * 0.85, x0 + w + 1, c.y + sz * 0.22]; };
+    const free = (b) => !boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const cands = [{ x: L.x, y: L.y, align: L.align }, ...L.alts];
+    let c = cands.find(q => free(box(q)));
+    if (!c) { if (L.prio < 85) continue; c = cands[0]; } // the Moon, planets and space stations are always named
+    boxes.push(box(c)); out.push([L, c]);
+  }
+  out.sort((a, b) => a[0].k - b[0].k);
+  for (const [L, c] of out) { ctx.font = L.font; ctx.fillStyle = L.color; ctx.textAlign = c.align; ctx.fillText(L.text, c.x, c.y); }
+  ctx.textAlign = 'left'; LBL = LBO = null;
+}
+
 function draw() {
   fitAboveCard();
   const d = new Date(st.t);
@@ -165,6 +198,7 @@ function draw() {
   lastFrame = { sunAlt: sun.alt, map, sky, date: d };
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  LBL = []; LBO = [];
   const hc = heroClip;
   if (hc > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, hc, W, H - hc); ctx.clip(); }
 
@@ -238,9 +272,8 @@ function draw() {
   ctx.strokeStyle = `rgba(150,170,210,${(linesOn ? 0.2 : 0.055) * (st.focusCon ? 0.5 : 1) * (0.6 + 0.4 * nightK)})`;
   ctx.beginPath(); for (const c of CON) if (c.id !== active) strokeLines(c); ctx.stroke();
   if (linesOn && !st.focusCon) {
-    ctx.font = `500 ${fs(10.5)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(150,165,200,${0.4 * nightK + 0.1})`;
-    for (const c of CON) { if (c.id === active) continue; const h = map(c.lab[0], c.lab[1]); if (h.alt < 8) continue; const [x, y] = proj(h.alt, h.az); ctx.fillText(conName(c), x, y); }
+    const f = `500 ${fs(10.5)}px "Zen Kaku Gothic New", sans-serif`, col = `rgba(150,165,200,${0.4 * nightK + 0.1})`;
+    for (const c of CON) { if (c.id === active) continue; const h = map(c.lab[0], c.lab[1]); if (h.alt < 8) continue; const [x, y] = proj(h.alt, h.az); lbl(30, conName(c), x, y, f, col, { align: 'center', alts: [{ x, y: y - 13, align: 'center' }, { x, y: y + 13, align: 'center' }] }); }
   }
   if (active) {
     const focused = !!st.focusCon;
@@ -285,14 +318,13 @@ function draw() {
   ctx.textAlign = 'left';
   if (active) {
     const aidx = new Set(CON.map((c, i) => c.id === active ? i : -1).filter(i => i >= 0));
-    ctx.font = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = 'rgba(236,232,220,.92)';
-    for (const ss of starScreen) { const s = DATA.stars[ss.i]; if (!aidx.has(s[4]) || s[2] > (st.focusCon ? 3.6 : 2.6)) continue; ctx.fillText(starLabel(ss.i), ss.x + 7, ss.y - 5); }
+    const f = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`;
+    for (const ss of starScreen) { const s = DATA.stars[ss.i]; if (!aidx.has(s[4]) || s[2] > (st.focusCon ? 3.6 : 2.6)) continue; lbl(65 - s[2], starLabel(ss.i), ss.x + 7, ss.y - 5, f, 'rgba(236,232,220,.92)', { alts: lblAround(ss.x, ss.y, 7, -5, fs(12)) }); }
     const c0 = CON.find(c => c.id === active);
     const h = map(c0.lab[0], c0.lab[1]);
     if (h.alt > -5) {
       const [x, y] = proj(Math.max(h.alt, 2), h.az);
-      ctx.font = `700 ${fs(17)}px "Shippori Mincho", serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(246,212,140,.95)';
-      ctx.fillText(conName(c0), x, y + 22); ctx.textAlign = 'left';
+      lbl(75, conName(c0), x, y + 22, `700 ${fs(17)}px "Shippori Mincho", serif`, 'rgba(246,212,140,.95)', { align: 'center', alts: [{ x, y: y + 40, align: 'center' }, { x, y: y + 4, align: 'center' }] });
     }
     if (st.focusCon) {
       ctx.font = `${fs(11)}px "JetBrains Mono", monospace`;
@@ -301,13 +333,13 @@ function draw() {
         const hh = map(mo[4], mo[5]); if (hh.alt < 0) continue;
         const [x, y] = proj(hh.alt, hh.az);
         ctx.strokeStyle = 'rgba(160,210,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 6, 4, -0.5, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(170,215,255,.9)'; ctx.fillText(messierShort(mo), x + 9, y + 4);
+        lbl(40, messierShort(mo), x + 9, y + 4, `${fs(11)}px "JetBrains Mono", monospace`, 'rgba(170,215,255,.9)', { alts: lblAround(x, y, 9, 4, fs(11)) });
         mesScreen.push({ x, y, o: { kind: 'messier', m: mo } });
       }
     }
   } else if (st.showLines) {
-    ctx.font = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = `rgba(215,222,236,${0.5 * nightK + 0.15})`;
-    for (const ss of starScreen) { if (DATA.stars[ss.i][2] > 1.6) continue; ctx.fillText(starLabel(ss.i), ss.x + 6, ss.y - 5); }
+    const f = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`, col = `rgba(215,222,236,${0.5 * nightK + 0.15})`;
+    for (const ss of starScreen) { const m = DATA.stars[ss.i][2]; if (m > 1.6) continue; lbl(60 - m, starLabel(ss.i), ss.x + 6, ss.y - 5, f, col, { alts: lblAround(ss.x, ss.y, 6, -5, fs(11)) }); }
   }
 
   radScreen = [];
@@ -318,7 +350,8 @@ function draw() {
     const [x, y] = proj(h.alt, h.az);
     ctx.strokeStyle = 'rgba(242,196,109,.75)'; ctx.lineWidth = 1;
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); ctx.lineTo(x + Math.cos(a) * 15, y + Math.sin(a) * 15); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(242,196,109,.95)'; ctx.font = `${fs(11)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('radiant', showerShort(sh)), x + 18, y + 4);
+    lblObstacle(x, y, 15);
+    lbl(70, t('radiant', showerShort(sh)), x + 18, y + 4, `${fs(11)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(242,196,109,.95)', { alts: lblAround(x, y, 18, 4, fs(11)).map(c => ({ ...c, y: c.y === y + 4 ? c.y : c.y > y ? c.y + 10 : c.y - 10 })) });
     radScreen.push({ x, y, o: { kind: 'shower', sh } });
   }
 
@@ -332,7 +365,9 @@ function draw() {
     const rad = Math.max(1.6, Math.min(4.5, 2.4 - m * 0.55));
     ctx.fillStyle = 'rgba(255,236,200,.95)'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
     const pn = planetName(p);
-    ctx.fillStyle = 'rgba(255,226,170,.9)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; if (x > CX + R * 0.6) { ctx.textAlign = 'right'; ctx.fillText(pn, x - 8, y + 4); ctx.textAlign = 'left'; } else ctx.fillText(pn, x + 8, y + 4);
+    lblObstacle(x, y, rad + 1);
+    { const right = x > CX + R * 0.6, al = lblAround(x, y, 8, 4, fs(12)); // near the right rim the name goes on the left, as before
+      lbl(90, pn, right ? x - 8 : x + 8, y + 4, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(255,226,170,.9)', { align: right ? 'right' : 'left', alts: right ? [{ x: x + 8, y: y + 4, align: 'left' }, ...al.slice(1)] : al }); }
     planetHits.push({ kind: 'planet', name: pn, x, y, alt: h.alt, az: h.az, mag: m, o: { kind: 'planet', body: p.body, ja: p.ja, en: p.en } });
   }
   // moon
@@ -373,7 +408,7 @@ function draw() {
     } else {
       ctx.strokeStyle = 'rgba(200,215,240,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.stroke();
     }
-    if (featured) { ctx.fillStyle = vis ? '#f4f8ff' : 'rgba(200,215,240,.6)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(fShort(S.FEATURED[sat.id]) + (vis ? '' : t('inShadow')), x + 8, y - 6); }
+    if (featured) { lblObstacle(x, y, 4); lbl(85, fShort(S.FEATURED[sat.id]) + (vis ? '' : t('inShadow')), x + 8, y - 6, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, vis ? '#f4f8ff' : 'rgba(200,215,240,.6)', { alts: lblAround(x, y, 8, -6, fs(12)) }); }
     satHits.push({ kind: 'sat', name: featured ? fName(S.FEATURED[sat.id]) : sat.name, x, y, ...lk, vis, o: { kind: 'sat', sat } });
   }
   // Starlink trains: only the bunched-up members, only while sunlit against a dark sky
@@ -386,10 +421,11 @@ function draw() {
       if (!head) head = { x, y, lk }; n++;
     }
     if (head && n >= 3) {
-      ctx.fillStyle = 'rgba(236,244,255,.8)'; ctx.font = `500 ${fs(11.5)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('trainShort'), head.x + 8, head.y - 6);
+      lbl(80, t('trainShort'), head.x + 8, head.y - 6, `500 ${fs(11.5)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(236,244,255,.8)', { alts: lblAround(head.x, head.y, 8, -6, fs(11.5)) });
       satHits.push({ kind: 'train', name: t('train'), x: head.x, y: head.y, ...head.lk, vis: true, o: { kind: 'train', g: c.g.id } });
     }
   }
+  placeLabels();
   // the selected / searched-for object: tonight's path across the sky (hour marks), and a gold ring that breathes gently
   if (st.sel) {
     const path = OI.tonightPath(st.sel);
@@ -493,7 +529,8 @@ function drawMoon(x, y, r, frac, phaseDeg, mh, map) {
   ctx.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = 'rgba(230,234,242,.85)'; ctx.font = `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillText(t('moon'), x + r + 6, y + 4);
+  lblObstacle(x, y, r + 1);
+  lbl(100, t('moon'), x + r + 6, y + 4, `500 ${fs(12)}px "Zen Kaku Gothic New", sans-serif`, 'rgba(230,234,242,.85)', { alts: lblAround(x, y, r + 6, 4, fs(12)) });
 }
 
 function drawPass(p, focused) {
@@ -631,7 +668,9 @@ function renderTonight() {
   const w = st.win; if (!w) return;
   // v33: the page heading is "今夜 · 10/2(金)" (the tab already says 見ごろ); the line under the headline is the place
   const isTonight = nightKey(w.sunset.getTime()) === nightKey(liveWin().sunset.getTime());
-  $('hl-kick').textContent = isTonight ? t('tonightKick', md(w.sunset)) : t('nightKick', md(w.sunset));
+  // v50: after midnight 今夜 names both dates (12/2(水)〜12/3(木)), so a 1 a.m. look does not read as yesterday
+  const past0 = isTonight && md(new Date(st.t)) !== md(w.sunset);
+  $('hl-kick').textContent = isTonight ? t('tonightKick', past0 ? t('dateSpan', md(w.sunset), md(w.sunrise)) : md(w.sunset)) : t('nightKick', md(w.sunset));
   $('night-date').textContent = placeName(st.place);
   renderLoc();
   const visAll = st.passes.filter(p => p.mag < SKIES[st.sky].lm - 0.5);
@@ -703,25 +742,29 @@ function renderTonight() {
     return html;
   };
   const inTab = (it) => {
-    if (st.flowTab === 'all') return true;
     if (it.type === 'cal' || it.type === 'ev') return true; // sky light changes, Moon, planets, that night's events
     return it.p.kind === 'train' || !!S.FEATURED[it.p.sat.id];
   };
+  // v50: no tabs — the flow is the main events; other satellites sit behind one line at the end (0 passes: no line)
   const shown = all.map((it, i) => inTab(it) ? rowHTML(it, i) : '').join('');
+  const otherHTML = all.map((it, i) => inTab(it) ? '' : rowHTML(it, i)).join('');
+  const nOther = all.filter(it => !inTab(it)).length;
   $('tonight').innerHTML = shown;
+  $('others').innerHTML = otherHTML; $('others').hidden = !st.othersOpen || !nOther;
+  const ob = $('others-btn'); ob.hidden = !nOther || st.computing;
+  ob.innerHTML = `<span>${esc(t(st.othersOpen ? 'othersHide' : 'othersShow', nOther))}</span><i aria-hidden="true">›</i>`;
+  ob.setAttribute('aria-expanded', String(!!st.othersOpen));
   $('picks-none').hidden = !!shown || st.computing;
   $('picks-none').textContent = t('picksNone');
   $('flow-h').textContent = t(isTonight ? 'flowH' : 'flowHNight');
-  $('ftab-n').textContent = all.length;
-  document.querySelectorAll('[data-ftab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ftab === st.flowTab)));
   $('back-tonight').hidden = isTonight;
-  document.querySelectorAll('#tonight [data-pass]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tonight [data-pass], #others [data-pass]').forEach(b => b.addEventListener('click', () => {
     // v37: a satellite first shows what it is; its card has "この通過を見る" to jump to the pass
     const p = all[+b.dataset.pass].p;
     markActive(b); sheetTo('peek');
     if (p.kind === 'train') openObj({ kind: 'train', g: p.g.id, pass: p }); else openObj({ kind: 'sat', sat: p.sat, pass: p });
   }));
-  document.querySelectorAll('#tonight [data-t]').forEach(b => b.addEventListener('click', () => { st.focusPass = null; setTime(+b.dataset.t, 1); markActive(b); sheetTo('peek'); }));
+  document.querySelectorAll('#tonight [data-t], #others [data-t]').forEach(b => b.addEventListener('click', () => { st.focusPass = null; setTime(+b.dataset.t, 1); markActive(b); sheetTo('peek'); }));
   $('faint-note').textContent = st.passFar ? t('farSat') : '';
   renderScrubTicks(items);
 }
@@ -742,10 +785,10 @@ function findDocked(sats, d) {
 }
 const passShown = (p) => p.kind === 'train' || S.FEATURED[p.sat.id] || st.satFilter === 'all' || p.mag <= BRIGHT_MAG;
 // the star map and かざす follow the list: every satellite under すべて, otherwise the bright ones
-document.querySelectorAll('[data-ftab]').forEach(b => b.addEventListener('click', () => { st.flowTab = b.dataset.ftab; store.set('flowTab', st.flowTab); st.satFilter = st.flowTab === 'all' ? 'all' : 'bright'; $('flow').open = true; renderTonight(); }));
+$('others-btn').addEventListener('click', () => { st.othersOpen = !st.othersOpen; store.set('flowTab', st.othersOpen ? 'all' : 'picks'); st.satFilter = st.othersOpen ? 'all' : 'bright'; renderTonight(); });
 $('back-tonight').addEventListener('click', () => { $('now').click(); sheetBody.scrollTop = 0; });
 function titleCase(s) { return s.replace(/\s+/g, ' ').trim(); }
-function markActive(b) { document.querySelectorAll('#tonight button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); }
+function markActive(b) { document.querySelectorAll('#tonight button, #others button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); }
 
 // ---------- v34: date strip and sky calendar ----------
 const DAYMS = 864e5;
@@ -919,7 +962,9 @@ $('custom').addEventListener('submit', e => {
 });
 const skySel = $('skysel');
 skySel.value = st.sky;
-skySel.addEventListener('change', () => { st.sky = skySel.value; store.set('sky', st.sky); renderTonight(); renderShowers(); });
+// v51: one sky-darkness setting for the whole app; Point's view button steps it too (and the home map follows)
+function setSky(k) { if (!SKIES[k]) return; st.sky = k; store.set('sky', k); skySel.value = k; renderTonight(); renderShowers(); renderLoc(); }
+skySel.addEventListener('change', () => setSky(skySel.value));
 
 // ---------- orbital data ----------
 function loadStoredTLE() {
@@ -1124,7 +1169,7 @@ setInterval(() => { if (st.focusCon) renderCard(); }, 5000);
 
 // ---------- anything-card (planets, Moon, stars, Messier, satellites, radiants) ----------
 const TP = createTopics({ S, A });
-const OI = createObjInfo({ st, S, A, DATA, dir, mag, esc, hm, md, lightYearText, fmtLy, TR, TP });
+const OI = createObjInfo({ st, S, A, DATA, dir, mag, esc, hm, md, lightYearText, fmtLy, TR, TP, skyLm: () => SKIES[st.sky].lm });
 st.sel = null;
 const ocard = $('ocard');
 const ocHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: (p) => { st.focusPass = p; closeObjCard(); setTime(p.start.t - 30e3, 10); } };
@@ -1140,7 +1185,7 @@ $('ocard-close').addEventListener('click', closeObj);
 setInterval(() => { if (st.sel && !ocard.hidden) OI.render(ocard, st.sel, new Date(st.t), ocHandlers); }, 1000);
 
 // ---------- かざすモード ----------
-const ar = createAR({ $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP });
+const ar = createAR({ $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky });
 
 // ---------- search ----------
 const finder = createSearch({ st, S, A, DATA, OI, dir, mag, esc, TR });
@@ -1187,7 +1232,7 @@ function loop(now) {
   $('clock').textContent = hms(d);
   $('clock-date').textContent = md(d) + ' · ' + (st.live ? t('live') : st.rate === 0 ? t('paused') : t('speed', st.rate));
   $('live-dot').dataset.live = String(st.live);
-  if (!ar.isOn()) { draw(); $('sky-state').textContent = lastFrame.sky.label; }
+  if (!ar.isOn()) { draw(); $('sky-state').textContent = lastFrame.sky.label; $('sky-k').textContent = t(st.live ? 'skyNowK' : 'skyAtK'); }
   requestAnimationFrame(loop);
 }
 
