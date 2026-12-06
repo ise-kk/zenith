@@ -1169,7 +1169,7 @@ setInterval(() => { if (st.focusCon) renderCard(); }, 5000);
 
 // ---------- anything-card (planets, Moon, stars, Messier, satellites, radiants) ----------
 const TP = createTopics({ S, A });
-const OI = createObjInfo({ st, S, A, DATA, dir, mag, esc, hm, md, lightYearText, fmtLy, TR, TP });
+const OI = createObjInfo({ st, S, A, DATA, dir, mag, esc, hm, md, lightYearText, fmtLy, TR, TP, skyLm: () => SKIES[st.sky].lm });
 st.sel = null;
 const ocard = $('ocard');
 const ocHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: (p) => { st.focusPass = p; closeObjCard(); setTime(p.start.t - 30e3, 10); } };

@@ -6,6 +6,7 @@ import { orbitOf, describeSat, BRIGHT_MAG } from './satinfo.js';
 import { t, JA, kmText, magWord } from './i18n.js';
 import { conName, starLabel, planetName, showerName } from './names.js';
 import { createPhoto } from './photo.js';
+import { OUTER, ASTEROIDS, asteroidAt, asteroidsFresh } from './minor.js';
 const D2R = Math.PI / 180;
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -334,6 +335,21 @@ export function createAR(deps) {
       if (!gaze) { ctx.fillStyle = 'rgba(255,226,170,.95)'; ctx.fillText(`${planetName(pl)} ${magL(m)}`, p[0] + 10, p[1] + 4); }
       plPts.push({ name: planetName(pl), body: pl.body, m, x: p[0], y: p[1], o: { kind: 'planet', body: pl.body, ja: pl.ja, en: pl.en } });
     }
+    // v51: Uranus, Neptune, Pluto and the bright asteroids — drawn when the sky setting reaches them, or when searched for
+    const tKey = arTarget ? OI.keyOf(arTarget) : '';
+    const extra = [
+      ...OUTER.map(pl => { const o = { kind: 'planet', body: pl.body, ja: pl.ja, en: pl.en, dwarf: !!pl.dwarf }; return { o, h: S.bodyAltAz(pl.body, d, obs), m: A.Illumination(pl.body, d).mag, body: pl.body }; }),
+      ...(asteroidsFresh(d) ? ASTEROIDS : []).map(a => { const q = asteroidAt(a, d); return { o: { kind: 'minor', id: a.id, a }, h: map(q.ra, q.dec), m: q.mag, km: q.delta * A.KM_PER_AU }; }),
+    ];
+    for (const x of extra) {
+      const aimed = tKey === OI.keyOf(x.o);
+      if (x.h.alt < -1 || (x.m > lm && !aimed)) continue;
+      const p = PA(x.h.alt, x.h.az); if (!p) continue;
+      const rad = Math.max(1.2, Math.min(3, 2.2 - (x.m - 5) * 0.3)) * zoom;
+      if (!(cam0 && dotsOff)) { ctx.fillStyle = 'rgba(214,232,240,.9)'; ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill(); }
+      if (!gaze) { ctx.font = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = 'rgba(200,222,236,.9)'; ctx.fillText(`${OI.nameOf(x.o)} ${magL(x.m)}`, p[0] + 9, p[1] + 4); ctx.font = `500 ${fs(13)}px "Zen Kaku Gothic New", sans-serif`; }
+      plPts.push({ name: OI.nameOf(x.o), body: x.body, km: x.km, m: x.m, x: p[0], y: p[1], o: x.o });
+    }
     const mh = S.bodyAltAz(A.Body.Moon, d, obs);
     const mp = PA(mh.alt, mh.az);
     if (mp && mh.alt > -1) {
@@ -451,7 +467,7 @@ export function createAR(deps) {
       lab.innerHTML = `<b>${esc(nm)}</b><span>${esc(t('arSatLine', info.kind, Math.round(aimObj.lk.height), state))}</span><span class="more">${t('arMore')}</span>`;
       aimTarget = { kind: 'sat', sat: aimObj.sat };
     } else if (aimObj && aimObj.pl) {
-      const km = A.GeoVector(aimObj.pl.body, d, true).Length() * A.KM_PER_AU;
+      const km = aimObj.pl.km ?? A.GeoVector(aimObj.pl.body, d, true).Length() * A.KM_PER_AU;
       lab.innerHTML = `<b>${esc(aimObj.pl.name)}</b><span>${t('arPlLine', mag(aimObj.pl.m), kmText(km))}</span><span class="more">${t('arMore')}</span>`;
       aimTarget = aimObj.pl.o;
     } else if (aimCon) { const c = DATA.cons.find(c => c.id === aimCon); lab.innerHTML = `<b>${esc(conName(c))}</b><span class="more">${t('arMore')}</span>`; aimTarget = { kind: 'con', id: aimCon }; }

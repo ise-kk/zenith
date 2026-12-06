@@ -4,12 +4,14 @@ import { describeSat } from './satinfo.js';
 import { PROPER } from './propernames.js';
 import { t, JA, TZ, LOCALE } from './i18n.js';
 import { mtype, conName, starName, messierName, showerName } from './names.js';
+import { OUTER, ASTEROIDS, asteroidsFresh } from './minor.js';
 import { resolveAsterisms } from './asterisms.js';
 
 // kanji words that appear in names -> reading (so "どせい", "せいうん", "りゅうせいぐん" work)
 const READ = [
   ['国際宇宙ステーション', 'こくさいうちゅうすてーしょん'], ['中国宇宙ステーション', 'ちゅうごくうちゅうすてーしょん'], ['宇宙望遠鏡', 'うちゅうぼうえんきょう'],
   ['流星群', 'りゅうせいぐん'], ['球状星団', 'きゅうじょうせいだん'], ['散開星団', 'さんかいせいだん'], ['星雲', 'せいうん'], ['星団', 'せいだん'], ['銀河', 'ぎんが'],
+  ['天王星', 'てんのうせい'], ['海王星', 'かいおうせい'], ['冥王星', 'めいおうせい'], ['準惑星', 'じゅんわくせい'], ['小惑星', 'しょうわくせい'],
   ['水星', 'すいせい'], ['金星', 'きんせい'], ['火星', 'かせい'], ['木星', 'もくせい'], ['土星', 'どせい'], ['太陽', 'たいよう'], ['月', 'つき'],
   ['天宮', 'てんきゅう'], ['宇宙船', 'うちゅうせん'], ['補給船', 'ほきゅうせん'], ['上段', 'じょうだん'], ['望遠鏡', 'ぼうえんきょう'],
   ['干潟', 'ひがた'], ['野鴨', 'のがも'], ['三裂', 'さんれつ'], ['子持ち', 'こもち'], ['葉巻', 'はまき'], ['回転花火', 'かいてんはなび'], ['環状', 'かんじょう'],
@@ -42,7 +44,7 @@ function romaji(h) {
   return out;
 }
 const CATS = [['now', 'catNow'], ['planet', 'catPlanet'], ['con', 'catCon'], ['star', 'catStar'], ['sat', 'catSat'], ['deep', 'catDeep'], ['shower', 'catShower']];
-const catOf = (o) => ({ planet: 'planet', moon: 'planet', sun: 'planet', con: 'con', aster: 'con', star: 'star', sat: 'sat', train: 'sat', messier: 'deep', shower: 'shower' })[o.kind];
+const catOf = (o) => ({ planet: 'planet', minor: 'planet', moon: 'planet', sun: 'planet', con: 'con', aster: 'con', star: 'star', sat: 'sat', train: 'sat', messier: 'deep', shower: 'shower' })[o.kind];
 
 export function createSearch(deps) {
   const { st, S, A, DATA, OI, dir, esc, TR } = deps;
@@ -57,6 +59,9 @@ export function createSearch(deps) {
       it.push({ o, label, kind, keys: [...keys].filter(Boolean), rank });
     };
     for (const p of S.PLANETS) add({ kind: 'planet', body: p.body, ja: p.ja, en: p.en }, JA ? p.ja : p.en, t('kPlanet'), [p.ja, p.en], 100);
+    // v51: seen with binoculars or a telescope (minor.js) — listed after the naked-eye planets
+    for (const p of OUTER) add({ kind: 'planet', body: p.body, ja: p.ja, en: p.en, dwarf: !!p.dwarf }, JA ? p.ja : p.en, t(p.dwarf ? 'kDwarf' : 'kPlanet'), [p.ja, p.en, p.dwarf ? '準惑星' : ''], 92);
+    if (asteroidsFresh(new Date(st.t))) for (const a of ASTEROIDS) add({ kind: 'minor', id: a.id, a }, JA ? a.ja : a.en, t(a.dwarf ? 'kDwarf' : 'kAsteroid'), [a.ja, a.en, '小惑星', a.dwarf ? '準惑星' : '', String(a.no)], 60);
     add({ kind: 'moon', body: A.Body.Moon, ja: '月' }, t('moon'), t('kMoon'), ['月', 'moon', 'luna'], 110);
     add({ kind: 'sun', body: A.Body.Sun, ja: '太陽' }, t('sun'), t('kStar'), ['太陽', 'sun'], 60);
     const seen = new Set();
@@ -133,7 +138,8 @@ export function createSearch(deps) {
   function suggestions() {
     if (stale()) build();
     const d = new Date(st.t);
-    const pick = index.filter(e => ['planet', 'moon', 'train'].includes(e.o.kind) || (e.o.kind === 'sat' && S.FEATURED[e.o.sat.id]) || (e.o.kind === 'star' && DATA.stars[e.o.i][2] < 1.3 && !e.label.includes('（')));
+    const pick = index.filter(e => (e.o.kind === 'planet' && e.rank >= 100) || ['moon', 'train'].includes(e.o.kind) || // v51: the telescope planets are not 'up now' suggestions
+      (e.o.kind === 'sat' && S.FEATURED[e.o.sat.id]) || (e.o.kind === 'star' && DATA.stars[e.o.i][2] < 1.3 && !e.label.includes('（')));
     return pick.map(e => ({ e, p: OI.posOf(e.o, d) })).filter(x => x.e.o.kind === 'train' || (x.p && x.p.alt > 5)).sort((a, b) => b.e.rank - a.e.rank).map(x => x.e).slice(0, 8);
   }
 

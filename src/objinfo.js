@@ -6,6 +6,7 @@ import { t, JA, TZ, LOCALE, kmText, lightTime, magT, magU, magWord } from './i18
 // Sol Atlas links (planet / Moon / Sun cards): off since v45 (user decision 2026-10-14). Set true to bring them back.
 const SOL_LINK = false;
 import { mtype, conName, starName, starAlt, messierName, planetName, showerName } from './names.js';
+import { asteroidAt } from './minor.js';
 export { mtype };
 
 const PLANET_NOTE = {
@@ -14,13 +15,34 @@ const PLANET_NOTE = {
   Mars: ['赤く見えるのは地表の酸化鉄（さび）の色。約2年2か月ごとに地球へ近づき、明るくなります。', 'Its red colour is iron oxide (rust) on the surface. Every 2 years and 2 months it comes close to Earth and brightens.'],
   Jupiter: ['太陽系最大の惑星。双眼鏡でも、まわりを回るガリレオ衛星（4つの衛星）が点として見えます。', 'The largest planet. Even binoculars show its four Galilean moons as points of light beside it.'],
   Saturn: ['小さな望遠鏡でも環が見えます。環の傾きは約15年ごとに変わり、真横になると見えなくなります。', 'A small telescope shows its rings. Their tilt changes over about 15 years; edge-on, they almost vanish.'],
+  Uranus: ['1781年に望遠鏡で見つかった惑星。暗い空なら肉眼でもぎりぎり見え、望遠鏡では青っぽい小さな円に見えます。', 'Found with a telescope in 1781. Under a dark sky it is just visible to the naked eye; a telescope shows a tiny blue-green disc.'],
+  Neptune: ['太陽系でいちばん外側の惑星。肉眼では見えず、双眼鏡や望遠鏡では青い星のような点に見えます。', 'The outermost planet. Too faint for the naked eye; binoculars or a telescope show a bluish, star-like point.'],
+  Pluto: ['2006年から準惑星。とても暗く、大きめの望遠鏡と暗い空、星図での確認が必要です。', 'A dwarf planet since 2006. Very faint: it takes a large telescope, a dark sky and a careful look at a star chart.'],
 };
-const RADIUS = { Mercury: 2439.7, Venus: 6051.8, Mars: 3396.2, Jupiter: 71492, Saturn: 60268 };
+const MINOR_NOTE = {
+  ceres: ['火星と木星の間にあるいちばん大きな天体で、準惑星にも数えられます。双眼鏡では星と同じ点に見え、夜ごとに位置が変わります。', 'The largest body between Mars and Jupiter, also counted as a dwarf planet. In binoculars it looks like a star that shifts from night to night.'],
+  vesta: ['いちばん明るく見える小惑星。条件のよい時期には暗い空で肉眼でもぎりぎり見えます。', 'The brightest-looking asteroid. At its best it is just visible to the naked eye under a dark sky.'],
+  pallas: ['2番目に見つかった小惑星。軌道が大きく傾いていて、星座の間を大きく動きます。', 'The second asteroid found. Its orbit is steeply tilted, so it wanders widely among the constellations.'],
+  juno: ['3番目に見つかった小惑星。双眼鏡や小さな望遠鏡では星と見分けがつかず、数日おきに見比べると動きが分かります。', 'The third asteroid found. It looks like a star; compare a few nights apart to see it move.'],
+};
+// v51: what it takes to see something, from its magnitude and the sky setting. Extended objects (galaxies, nebulae) spread their
+// light, so they count as fainter than their catalogue magnitude.
+const SPREAD = { s: 1.5, e: 1.5, i: 1.5, 不規則銀河: 1.5, sfr: 1.5, rn: 1.5, 超新星残骸: 1.5, 惑星状星雲: 0.5, 球状星団: 0.5 };
+export function needKey(m, lm, ext) {
+  if (m <= lm) return ext ? 'needEyeFaint' : 'needEye';
+  if (m <= 6) return 'needEyeDark';
+  if (m <= Math.min(10, lm + 4.5)) return 'needBino';
+  if (m <= Math.min(12.5, lm + 7)) return 'needScope8';
+  if (m <= 14) return 'needScope20';
+  return 'needScope30';
+}
+const RADIUS = { Mercury: 2439.7, Venus: 6051.8, Mars: 3396.2, Jupiter: 71492, Saturn: 60268, Uranus: 25559, Neptune: 24764, Pluto: 1188.3 };
 const MOON_NAMES = { ja: ['新月', '三日月', '上弦の月', '満ちていく月', '満月', '欠けていく月', '下弦の月', '有明の月'], en: ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'] };
 const SPEC_COLOR = { O: ['青白い', 'blue-white'], B: ['青白い', 'blue-white'], A: ['白い', 'white'], F: ['黄みがかった白の', 'yellowish-white'], G: ['黄色い', 'yellow'], K: ['オレンジ色の', 'orange'], M: ['赤い', 'red'] };
 
 export function createObjInfo(deps) {
-  const { st, S, A, DATA, dir, esc, hm, md, lightYearText, fmtLy, TR, TP } = deps;
+  const { st, S, A, DATA, dir, esc, hm, md, lightYearText, fmtLy, TR, TP, skyLm } = deps;
+  const need = (m, ext = 0) => row(t('needH'), t(needKey(m + ext, skyLm ? skyLm() : 4.5, ext > 0)));
   const dayKey = (d) => new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, month: 'numeric', day: 'numeric' }).format(d);
   const when = (d, ref) => d ? (dayKey(d) === dayKey(ref) ? hm(d) : `${md(d)} ${hm(d)}`) : '—';
   const conOf = (ra, dec) => { const c = A.Constellation(ra, dec); const hit = DATA.cons.find(x => x.id === c.symbol); return hit ? conName(hit) : c.name; };
@@ -36,6 +58,7 @@ export function createObjInfo(deps) {
     if (o.kind === 'shower') return S.horizonMapper(d, obs)(o.sh.ra, o.sh.dec);
     if (o.kind === 'con') { const c = DATA.cons.find(c => c.id === o.id); return S.horizonMapper(d, obs)(c.lab[0], c.lab[1]); }
     if (o.kind === 'aster') return S.horizonMapper(d, obs)(o.a.ra, o.a.dec); // the middle of the group (v44)
+    if (o.kind === 'minor') { const q = asteroidAt(o.a, d); return { ...S.horizonMapper(d, obs)(q.ra, q.dec), mag: q.mag }; }
     if (o.kind === 'sat') { const lk = S.satLook(o.sat, d, obs); return lk ? { alt: lk.alt, az: lk.az, lk } : null; }
     if (o.kind === 'train') { const g = TR && TR.byId(o.g), c = g && TR.cluster(g, d); if (!c) return null; const lk = S.satLook(c.members[Math.floor(c.members.length / 2)], d, obs); return lk ? { alt: lk.alt, az: lk.az, lk } : null; }
     return null;
@@ -51,6 +74,7 @@ export function createObjInfo(deps) {
     if (o.kind === 'sat') { const f = S.FEATURED[o.sat.id]; if (f) return JA ? f.ja : f.en; const i = describeSat(o.sat); return i.ja || o.sat.name; }
     if (o.kind === 'train') return t('train');
     if (o.kind === 'aster') return JA ? o.a.ja : o.a.en;
+    if (o.kind === 'minor') return JA ? o.a.ja : o.a.en;
     return '';
   }
   function keyOf(o) { return o.kind + ':' + (o.i ?? o.id ?? o.g ?? (o.sat && o.sat.id) ?? (o.m && o.m[0]) ?? (o.sh && o.sh.code) ?? o.ja); }
@@ -117,16 +141,17 @@ export function createObjInfo(deps) {
       const ill = o.kind === 'sun' ? null : A.Illumination(o.body, tt);
       const dist = `${kmText(km)} <small>${t('byLight', lightTime(km))}</small>`;
       if (o.kind === 'planet') {
-        out.kind = t('kPlanet');
+        out.kind = t(o.dwarf ? 'kDwarf' : 'kPlanet');
         out.sub = JA ? o.en : '';
         out.now = nowLine(p, p.alt > 0 ? ` · ${magU(ill.mag)}` : rise ? t('risesAt', when(rise.date, d)) : '');
         out.lead = (PLANET_NOTE[o.en] || [])[JA ? 0 : 1] || '';
         const diam = 2 * Math.asin(RADIUS[o.en] / km) * 180 / Math.PI * 3600;
         out.facts = [
           row(t('brightness'), magU(ill.mag)),
+          need(ill.mag),
           row(t('fromEarth'), dist),
           row(t('inCon'), esc(con)),
-          row(t('apparent'), `${diam.toFixed(1)}″`),
+          row(t('apparent'), diam >= 0.5 ? `${diam.toFixed(1)}″` : `${diam.toFixed(2)}″`),
           ['Mercury', 'Venus', 'Mars'].includes(o.en) ? row(t('litPart'), `${Math.round(ill.phase_fraction * 100)}%`) : '',
           o.en === 'Saturn' ? row(t('ringTilt'), `${Math.abs(ill.ring_tilt).toFixed(1)}°`) : '',
           row(t('riseTransitSet'), rts(rise, tr, set, d)),
@@ -167,6 +192,7 @@ export function createObjInfo(deps) {
       out.lead = [inf[3] ? t('starLight', lightYearText(inf[3])) : '', col ? t('starColor', col) : '', inf[4] && inf[4] >= 2 ? t('timesSun', inf[4] >= 100 ? num(Number(inf[4].toPrecision(2))) : Math.round(inf[4])) : ''].join('').trim();
       out.facts = [
         row(t('brightness'), magU(s[2])),
+        need(s[2]),
         inf[3] ? row(t('distance'), t('lyAbout', fmtLy(inf[3]))) : '',
         con ? row(t('constellation'), esc(conName(con))) : '',
       ];
@@ -178,9 +204,16 @@ export function createObjInfo(deps) {
       out.sub = con ? esc(conName(con)) : '';
       const r = !(p.alt > 0) ? nextRiseFixed(m[4], m[5], d.getTime()) : null;
       out.now = nowLine(p, p.alt > 0 ? '' : r ? t('risesAbout', when(r, d)) : '');
-      out.lead = m[3] == null ? '' : m[3] < 5 ? t('eyeNaked') : m[3] < 8 ? t('eyeBino') : t('eyeScope');
-      out.facts = [row(t('brightness'), m[3] != null ? magU(m[3]) : ''), con ? row(t('constellation'), esc(conName(con))) : ''];
+      out.facts = [row(t('brightness'), m[3] != null ? magU(m[3]) : ''), m[3] != null ? need(m[3], SPREAD[m[2]] || 0) : '', con ? row(t('constellation'), esc(conName(con))) : ''];
       if (con) out.actions.push({ label: t('seeCon', conName(con)), con: con.id });
+    } else if (o.kind === 'minor') { // asteroids (v51): two-body orbits from JPL, see minor.js
+      const a = o.a, q = asteroidAt(a, d), km = q.delta * A.KM_PER_AU;
+      out.kind = t(a.dwarf ? 'kDwarf' : 'kAsteroid');
+      out.sub = JA ? `(${a.no}) ${a.en}` : `(${a.no})`;
+      out.now = nowLine(p, p.alt > 0 ? ` · ${magU(q.mag)}` : '');
+      out.lead = (MINOR_NOTE[a.id] || [])[JA ? 0 : 1] || '';
+      out.facts = [row(t('brightness'), magU(q.mag)), need(q.mag), row(t('fromEarth'), `${kmText(km)} <small>${t('byLight', lightTime(km))}</small>`), row(t('inCon'), esc(conOf(q.ra / 15, q.dec)))];
+      out.foot = t('minorFoot');
     } else if (o.kind === 'aster') { // a star group (v44): what it is, which stars, where now
       const a = o.a, cons = [...new Set(a.stars.map(i => conOf(DATA.stars[i][0] / 15, DATA.stars[i][1])))];
       out.kind = t('kAster');
