@@ -64,7 +64,7 @@ const st = {
   t: Date.now(), live: true, rate: 1,
   sats: [], passes: [], win: null, events: [], hover: null, focusPass: null, computing: false,
   focusCon: null, showLines: store.get('lines', false),
-  flowTab: store.get('flowTab', 'picks') === 'all' ? 'all' : 'picks',
+  othersOpen: store.get('flowTab', 'picks') === 'all', // v50: the old すべて tab = the other satellites opened
   satFilter: store.get('flowTab', 'picks') === 'all' ? 'all' : 'bright', docked: new Map(),
 };
 
@@ -124,13 +124,15 @@ function bvColor(bv) {
 const STAR_RGB = DATA.stars.map(s => bvColor(s[3]));
 
 // sky brightness from sun altitude -> background + limiting magnitude
+// v50: the label under いまの空 in plain words (昼・夕方・明るい星が見える・ほぼ暗い・夜); the morning side when the Sun is climbing
+const dawnSide = (d, alt) => { const t0 = d ? d.getTime() : st.t; return S.bodyAltAz(A.Body.Sun, new Date(t0 + 10 * 60e3), st.place).alt > alt; }; // the Sun is climbing
 function skyState(sunAlt, d) {
   const lm0 = SKIES[st.sky].lm - (d ? moonPenalty(d) : 0);
   let lm = lm0, top, bottom, label;
   if (sunAlt > 0) { lm = -1; top = [34, 62, 104]; bottom = [92, 128, 170]; label = t('day'); }
-  else if (sunAlt > -6) { const k = -sunAlt / 6; lm = Math.min(lm0, 0 + k * 2); top = mix([30, 52, 92], [14, 24, 52], k); bottom = mix([160, 110, 90], [60, 58, 90], k); label = t('civil'); }
-  else if (sunAlt > -12) { const k = (-sunAlt - 6) / 6; lm = Math.min(lm0, 2 + k * 2); top = mix([14, 24, 52], [6, 10, 24], k); bottom = mix([60, 58, 90], [18, 22, 44], k); label = t('nautical'); }
-  else if (sunAlt > -18) { const k = (-sunAlt - 12) / 6; lm = Math.min(lm0, 4 + k * 2.5); top = mix([6, 10, 24], [3, 5, 12], k); bottom = mix([18, 22, 44], [8, 10, 20], k); label = t('astro'); }
+  else if (sunAlt > -6) { const k = -sunAlt / 6; lm = Math.min(lm0, 0 + k * 2); top = mix([30, 52, 92], [14, 24, 52], k); bottom = mix([160, 110, 90], [60, 58, 90], k); label = t(dawnSide(d, sunAlt) ? 'skyDawn' : 'skyDusk'); }
+  else if (sunAlt > -12) { const k = (-sunAlt - 6) / 6; lm = Math.min(lm0, 2 + k * 2); top = mix([14, 24, 52], [6, 10, 24], k); bottom = mix([60, 58, 90], [18, 22, 44], k); label = t('skyNaut'); }
+  else if (sunAlt > -18) { const k = (-sunAlt - 12) / 6; lm = Math.min(lm0, 4 + k * 2.5); top = mix([6, 10, 24], [3, 5, 12], k); bottom = mix([18, 22, 44], [8, 10, 20], k); label = t('skyAstro'); }
   else { top = [3, 5, 12]; bottom = [8, 10, 20]; label = t('night'); }
   if (st.sky === 'city' && sunAlt < -6) bottom = mix(bottom, [46, 36, 30], 0.6);
   return { lm, top, bottom, label };
@@ -631,7 +633,9 @@ function renderTonight() {
   const w = st.win; if (!w) return;
   // v33: the page heading is "今夜 · 10/2(金)" (the tab already says 見ごろ); the line under the headline is the place
   const isTonight = nightKey(w.sunset.getTime()) === nightKey(liveWin().sunset.getTime());
-  $('hl-kick').textContent = isTonight ? t('tonightKick', md(w.sunset)) : t('nightKick', md(w.sunset));
+  // v50: after midnight 今夜 names both dates (12/2(水)〜12/3(木)), so a 1 a.m. look does not read as yesterday
+  const past0 = isTonight && md(new Date(st.t)) !== md(w.sunset);
+  $('hl-kick').textContent = isTonight ? t('tonightKick', past0 ? t('dateSpan', md(w.sunset), md(w.sunrise)) : md(w.sunset)) : t('nightKick', md(w.sunset));
   $('night-date').textContent = placeName(st.place);
   renderLoc();
   const visAll = st.passes.filter(p => p.mag < SKIES[st.sky].lm - 0.5);
@@ -703,25 +707,29 @@ function renderTonight() {
     return html;
   };
   const inTab = (it) => {
-    if (st.flowTab === 'all') return true;
     if (it.type === 'cal' || it.type === 'ev') return true; // sky light changes, Moon, planets, that night's events
     return it.p.kind === 'train' || !!S.FEATURED[it.p.sat.id];
   };
+  // v50: no tabs — the flow is the main events; other satellites sit behind one line at the end (0 passes: no line)
   const shown = all.map((it, i) => inTab(it) ? rowHTML(it, i) : '').join('');
+  const otherHTML = all.map((it, i) => inTab(it) ? '' : rowHTML(it, i)).join('');
+  const nOther = all.filter(it => !inTab(it)).length;
   $('tonight').innerHTML = shown;
+  $('others').innerHTML = otherHTML; $('others').hidden = !st.othersOpen || !nOther;
+  const ob = $('others-btn'); ob.hidden = !nOther || st.computing;
+  ob.innerHTML = `<span>${esc(t(st.othersOpen ? 'othersHide' : 'othersShow', nOther))}</span><i aria-hidden="true">›</i>`;
+  ob.setAttribute('aria-expanded', String(!!st.othersOpen));
   $('picks-none').hidden = !!shown || st.computing;
   $('picks-none').textContent = t('picksNone');
   $('flow-h').textContent = t(isTonight ? 'flowH' : 'flowHNight');
-  $('ftab-n').textContent = all.length;
-  document.querySelectorAll('[data-ftab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ftab === st.flowTab)));
   $('back-tonight').hidden = isTonight;
-  document.querySelectorAll('#tonight [data-pass]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tonight [data-pass], #others [data-pass]').forEach(b => b.addEventListener('click', () => {
     // v37: a satellite first shows what it is; its card has "この通過を見る" to jump to the pass
     const p = all[+b.dataset.pass].p;
     markActive(b); sheetTo('peek');
     if (p.kind === 'train') openObj({ kind: 'train', g: p.g.id, pass: p }); else openObj({ kind: 'sat', sat: p.sat, pass: p });
   }));
-  document.querySelectorAll('#tonight [data-t]').forEach(b => b.addEventListener('click', () => { st.focusPass = null; setTime(+b.dataset.t, 1); markActive(b); sheetTo('peek'); }));
+  document.querySelectorAll('#tonight [data-t], #others [data-t]').forEach(b => b.addEventListener('click', () => { st.focusPass = null; setTime(+b.dataset.t, 1); markActive(b); sheetTo('peek'); }));
   $('faint-note').textContent = st.passFar ? t('farSat') : '';
   renderScrubTicks(items);
 }
@@ -742,10 +750,10 @@ function findDocked(sats, d) {
 }
 const passShown = (p) => p.kind === 'train' || S.FEATURED[p.sat.id] || st.satFilter === 'all' || p.mag <= BRIGHT_MAG;
 // the star map and かざす follow the list: every satellite under すべて, otherwise the bright ones
-document.querySelectorAll('[data-ftab]').forEach(b => b.addEventListener('click', () => { st.flowTab = b.dataset.ftab; store.set('flowTab', st.flowTab); st.satFilter = st.flowTab === 'all' ? 'all' : 'bright'; $('flow').open = true; renderTonight(); }));
+$('others-btn').addEventListener('click', () => { st.othersOpen = !st.othersOpen; store.set('flowTab', st.othersOpen ? 'all' : 'picks'); st.satFilter = st.othersOpen ? 'all' : 'bright'; renderTonight(); });
 $('back-tonight').addEventListener('click', () => { $('now').click(); sheetBody.scrollTop = 0; });
 function titleCase(s) { return s.replace(/\s+/g, ' ').trim(); }
-function markActive(b) { document.querySelectorAll('#tonight button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); }
+function markActive(b) { document.querySelectorAll('#tonight button, #others button').forEach(x => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); }
 
 // ---------- v34: date strip and sky calendar ----------
 const DAYMS = 864e5;
@@ -1187,7 +1195,7 @@ function loop(now) {
   $('clock').textContent = hms(d);
   $('clock-date').textContent = md(d) + ' · ' + (st.live ? t('live') : st.rate === 0 ? t('paused') : t('speed', st.rate));
   $('live-dot').dataset.live = String(st.live);
-  if (!ar.isOn()) { draw(); $('sky-state').textContent = lastFrame.sky.label; }
+  if (!ar.isOn()) { draw(); $('sky-state').textContent = lastFrame.sky.label; $('sky-k').textContent = t(st.live ? 'skyNowK' : 'skyAtK'); }
   requestAnimationFrame(loop);
 }
 

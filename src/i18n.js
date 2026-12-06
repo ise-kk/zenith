@@ -181,7 +181,8 @@ const D = {
   dsNote: { ja: '日付を押すと、その夜に切り替わります。● は見どころのある夜', en: 'Tap a date to switch to that night. ● marks nights with something to see' },
   dsAria: { ja: '夜を選ぶ', en: 'Choose a night' },
   picksTonight: { ja: '今夜の見どころ', en: 'Tonight’s highlights' }, picksNight: { ja: 'この夜の見どころ', en: 'Highlights that night' },
-  picksNone: { ja: '目立つ見どころはありません。流れをすべて見ると、ほかの天体や人工衛星も出ます。', en: 'Nothing stands out. Open the full list for other objects and satellites.' },
+  picksNone: { ja: '目立つ見どころはありません。', en: 'Nothing stands out.' },
+  othersShow: { ja: (n) => `ほかの人工衛星の通過 ${n}回`, en: (n) => `Other satellite passes · ${n}` }, othersHide: { ja: (n) => `ほかの人工衛星の通過 ${n}回をたたむ`, en: (n) => `Hide other satellite passes · ${n}` },
   flowAllTonight: { ja: '今夜の流れをすべて見る', en: 'Everything tonight' }, flowAllNight: { ja: 'この夜の流れをすべて見る', en: 'Everything that night' },
   flowN: { ja: (n) => `${n}件`, en: (n) => `${n}` },
   farSat: { ja: '人工衛星の通過は3日先までにしています（先になるほど軌道の予測がずれるため）。', en: 'Satellite passes are shown up to 3 days ahead (orbit predictions drift further out).' },
@@ -216,6 +217,9 @@ const D = {
   // v33 pages
   tabSky: { ja: '空', en: 'Sky' }, tabHl: { ja: '見ごろ', en: 'Highlights' }, tabMore: { ja: 'その他', en: 'More' },
   pagesAria: { ja: 'ページ', en: 'Pages' },
+  skyNowK: { ja: 'いまの空', en: 'Sky now' }, skyAtK: { ja: 'この時刻の空', en: 'Sky at this time' },
+  skyDusk: { ja: '夕方', en: 'Dusk' }, skyDawn: { ja: '明け方', en: 'Dawn' }, skyNaut: { ja: '明るい星が見える', en: 'Bright stars out' }, skyAstro: { ja: 'ほぼ暗い', en: 'Nearly dark' },
+  dateSpan: { ja: (a, b) => `${a}〜${b}`, en: (a, b) => `${a} – ${b}` },
   tonightKick: { ja: (d) => `今夜 · ${d}`, en: (d) => `Tonight · ${d}` },
   // v42: tonight's highlight (hero.js). Directions and altitudes are given loosely (16 points, 5°); no brightness numbers.
   heroNow: { ja: 'いま見えるもの', en: 'UP NOW' }, heroTonight: { ja: '今夜', en: 'TONIGHT' }, heroToday: { ja: '今日', en: 'TODAY' },
