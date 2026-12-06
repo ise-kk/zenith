@@ -962,7 +962,9 @@ $('custom').addEventListener('submit', e => {
 });
 const skySel = $('skysel');
 skySel.value = st.sky;
-skySel.addEventListener('change', () => { st.sky = skySel.value; store.set('sky', st.sky); renderTonight(); renderShowers(); });
+// v51: one sky-darkness setting for the whole app; Point's view button steps it too (and the home map follows)
+function setSky(k) { if (!SKIES[k]) return; st.sky = k; store.set('sky', k); skySel.value = k; renderTonight(); renderShowers(); renderLoc(); }
+skySel.addEventListener('change', () => setSky(skySel.value));
 
 // ---------- orbital data ----------
 function loadStoredTLE() {
@@ -1183,7 +1185,7 @@ $('ocard-close').addEventListener('click', closeObj);
 setInterval(() => { if (st.sel && !ocard.hidden) OI.render(ocard, st.sel, new Date(st.t), ocHandlers); }, 1000);
 
 // ---------- かざすモード ----------
-const ar = createAR({ $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP });
+const ar = createAR({ $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky });
 
 // ---------- search ----------
 const finder = createSearch({ st, S, A, DATA, OI, dir, mag, esc, TR });

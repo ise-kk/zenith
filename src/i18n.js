@@ -272,8 +272,8 @@ const D = {
   tourA1: { ja: '空にかざす', en: 'Point at the sky' },
   tourB1: { ja: 'スマホを空に向けると、画面がその方向の空になります。まん中の輪に入れたものの名前が出て、「詳しく」でその星の話が読めます。', en: 'Hold your phone up and the screen shows that part of the sky. Whatever is in the ring is named; tap “Details” to read more.' },
   tourA2: { ja: '下のボタン', en: 'The buttons below' },
-  tourB2: { ja: '「表示」は押すたびに、すべて → 照準だけ → 少なめ → ながめる と切り替わります。', en: 'The view button steps through: all → aimed only → fewer stars → gaze.' },
-  tourM2a: { ja: '名前で探すと、その方向へ案内', en: 'Find something by name and be pointed to it' }, tourM2b: { ja: 'カメラの映像に星を重ねる', en: 'Show the stars over the camera view' }, tourM2c: { ja: '撮った写真に星の名前を重ねる', en: 'Put star names on a photo you took' }, tourM2d: { ja: '押すたびに、すべて → 照準だけ → 少なめ → ながめる', en: 'Each tap: all → aimed only → fewer stars → gaze' },
+  tourB2: { ja: '「表示」は押すたびに、都市の空 → 郊外の空 → 暗い空 → ながめる と切り替わります（空の暗さはアプリ全体の設定です）。', en: 'The view button steps through: city sky → suburban sky → dark sky → gaze (the sky setting is shared with the whole app).' },
+  tourM2a: { ja: '名前で探すと、その方向へ案内', en: 'Find something by name and be pointed to it' }, tourM2b: { ja: 'カメラの映像に星を重ねる', en: 'Show the stars over the camera view' }, tourM2c: { ja: '撮った写真に星の名前を重ねる', en: 'Put star names on a photo you took' }, tourM2d: { ja: '押すたびに、都市の空 → 郊外の空 → 暗い空 → ながめる', en: 'Each tap: city → suburban → dark sky → gaze' },
   tourA3: { ja: '暗い場所で', en: 'In the dark' },
   tourB3: { ja: '赤色ライトは画面を赤くして、暗い所でも目がまぶしくならないようにします。「戻る」で星図に戻ります。', en: 'Red light turns the screen red so your eyes stay used to the dark. “Back” returns to the map.' },
   tourM3a: { ja: '星図に戻る', en: 'Back to the map' }, tourM3b: { ja: '画面を赤くして、暗い所でも目がまぶしくならないように', en: 'Turns the screen red so your eyes stay used to the dark' },
@@ -326,7 +326,7 @@ const D = {
   dockedNow: { ja: 'ドッキング中', en: 'Docked' }, dockedHow: { ja: '軌道データで同じ位置を飛んでいるもの', en: 'flying at the same place in the orbit data' },
   orbitKind: { ja: '軌道の種類', en: 'Orbit' }, visHow: { ja: '見え方', en: 'Seeing it' },
   // field test 2026-09-30: one-point pointing fix, fewer stars, photo overlay
-  viewFew: { ja: '少なめ', en: 'Fewer stars' }, viewToastFew: { ja: '星を少なめに（2等星まで＋惑星・月）', en: 'Fewer stars (1st and 2nd magnitude + planets, Moon)' },
+  viewToastSky: { ja: (s) => `${s} · 星図・見ごろにも反映`, en: (s) => `${s} · also on the map and highlights` },
   dotsBtn: { ja: 'アプリの星を消す', en: 'Hide the app’s stars' },
   dotsOffHint: { ja: 'アプリの星の点を消しました。名前と線の位置に、カメラの本物の星が見えます', en: 'The app’s star dots are hidden. The real stars in the camera sit where the names and lines are' },
   dotsOnHint: { ja: 'アプリの星を表示しています', en: 'Showing the app’s stars' },
@@ -380,8 +380,7 @@ const D = {
   phPriv: { ja: '写真はこの端末の中だけで使い、送信も保存もしません。位置情報も読みません。', en: 'The photo stays on this device: it is not uploaded or saved, and its location is not read.' },
   // v28: how much is drawn on top of the sky
   viewBtn: { ja: '表示', en: 'Display' },
-  viewAll: { ja: 'すべて', en: 'All lines' }, viewAim: { ja: '照準だけ', en: 'Aimed only' }, viewGaze: { ja: 'ながめる', en: 'Gaze' },
-  viewToastAll: { ja: '星座線をすべて表示', en: 'All constellation lines' }, viewToastAim: { ja: '照準の星座だけ線を表示', en: 'Lines for the aimed constellation only' },
+  viewGaze: { ja: 'ながめる', en: 'Gaze' },
   viewToastGaze: { ja: 'ながめる · 画面をタップすると操作が出ます', en: 'Gaze · tap the screen for controls' },
   // v27: camera field of view (measured once with the Moon) and zoom
   fovBtn: { ja: '視野', en: 'Field of view' },

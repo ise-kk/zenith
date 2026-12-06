@@ -7,7 +7,6 @@ import { t, JA, kmText, magWord } from './i18n.js';
 import { conName, starLabel, planetName, showerName } from './names.js';
 import { createPhoto } from './photo.js';
 const D2R = Math.PI / 180;
-const FEW_MAG = 2.5; // 'few' display level: 1st and 2nd-magnitude stars (a '2等星' is up to 2.5) + planets, Moon
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -43,7 +42,7 @@ function basisFromEuler(a, b, g) {
 }
 
 export function createAR(deps) {
-  const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP } = deps;
+  const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky } = deps;
   const magL = (m) => (JA ? `${mag(m)}等` : `mag ${mag(m)}`);
   const fShort = (f) => (JA ? f.short : f.shortEn || f.short);
   let sel = null, satSel = null, aimObj = null, aimTarget = null, satPts = [], starPts = [], plPtsLast = [], lastCard = 0, arTarget = null;
@@ -60,8 +59,10 @@ export function createAR(deps) {
   const loadCal = () => { try { const o = JSON.parse(localStorage.getItem(CAL_KEY) || 'null'); return o && o.fn > 0.2 && o.fn < 3 ? o : null; } catch (e) { return null; } };
   let cal = loadCal();
   function saveCal(o) { cal = o; try { if (o) localStorage.setItem(CAL_KEY, JSON.stringify(o)); else localStorage.removeItem(CAL_KEY); } catch (e) { } }
-  // v28: display level — 'all' (every figure, as before), 'aim' (only the aimed figure), 'gaze' (just the sky)
-  let view = (() => { try { const v = localStorage.getItem('zenith.arview'); return v === 'aim' || v === 'few' ? v : 'all'; } catch (e) { return 'all'; } })();
+  // v51: the view button steps the sky darkness (都市 → 郊外 → 暗い空, the app-wide setting) and then ながめる (just the sky).
+  // Constellation lines are always drawn: the aimed one in gold, the rest faint. ('all'/'aim'/'few' of v28 are gone.)
+  let view = 'sky';
+  try { localStorage.removeItem('zenith.arview'); } catch (e) { }
   let peekT = 0;
   let zoomK = 1; // camera zoom factor (video and sky together)
   let calib = null, hand = null; // Moon measurement / manual adjustment in progress
@@ -237,7 +238,7 @@ export function createAR(deps) {
     const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
 
     // Milky Way (faint)
-    if (nightK > 0.1 && !cam0 && view !== 'few') {
+    if (nightK > 0.1 && !cam0) {
       DATA.mw.forEach((polys, li) => {
         ctx.fillStyle = `rgba(190,200,230,${(0.03 + li * 0.006) * nightK * Math.max(0, Math.min(1, (sky.lm - 4) / 2))})`;
         ctx.beginPath();
@@ -258,7 +259,7 @@ export function createAR(deps) {
     // constellation figures
     const stroke = (c) => { for (const seg of c.lines) { let prev = null; for (const [ra, dec] of seg) { const h = map(ra, dec); const p = PA(h.alt, h.az); if (p && prev) { ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); } prev = p; } } };
     const gaze = view === 'gaze';
-    if (view === 'all') {
+    if (!gaze) {
       ctx.lineWidth = 1; ctx.strokeStyle = `rgba(150,170,210,${0.12 + 0.1 * nightK})`;
       ctx.beginPath(); for (const c of DATA.cons) if (c.id !== active) stroke(c); ctx.stroke();
     }
@@ -282,7 +283,7 @@ export function createAR(deps) {
     // stars (brighter than the phone's small screen needs: scale radius with fov)
     const zoom = Math.max(0.8, Math.min(2.2, 62 / fov));
     const lm = sky.lm;
-    const lmCut = view === 'few' ? Math.min(lm, FEW_MAG) : lm; // 'few': naked-eye-in-moonlight level
+    const lmCut = lm;
     const labels = [];
     starPts = [];
     for (let i = 0; i < DATA.stars.length; i++) {
@@ -291,7 +292,7 @@ export function createAR(deps) {
       const vec = enu(h.alt, h.az); if (!inView(vec)) continue;
       const p = P(vec); if (!p) continue;
       const air = 1 / Math.max(Math.sin((Math.max(h.alt, 0) + 244 / (165 + 47 * Math.pow(Math.max(h.alt, 0.01), 1.1))) * D2R), 0.02);
-      const m = s[2] + 0.25 * (air - 1); if (m > lm) continue; // 'few' cuts on the catalogue magnitude (the break above)
+      const m = s[2] + 0.25 * (air - 1); if (m > lm) continue;
       const kk = Math.pow(10, -0.4 * (m - lm));
       const rad = Math.min(0.6 + Math.sqrt(kk) * 0.6, 5) * zoom;
       const a = Math.min(1, 0.3 + kk * 0.12);
@@ -507,7 +508,7 @@ export function createAR(deps) {
     if (aimTarget.kind === 'con') { closeObj(); focusCon(aimTarget.id); }
     else openObj(aimTarget);
   });
-  function setTarget(o) { if (view === 'gaze') setView('all', true); arTarget = o; if (o.kind !== 'con') openObj(o); hint(t('arGuideTo', OI.nameOf(o))); }
+  function setTarget(o) { if (view === 'gaze') setView('sky', true); arTarget = o; if (o.kind !== 'con') openObj(o); hint(t('arGuideTo', OI.nameOf(o))); }
   function drawTarget(d, P, cx, cy) {
     const p = OI.posOf(arTarget, d); if (!p) return;
     const vec = enu(p.alt, p.az), q = P(vec);
@@ -540,14 +541,14 @@ export function createAR(deps) {
   // ---------- photo overlay (field test D) ----------
   let photoOn = false;
   const PH = createPhoto({ $, st, DATA, S, A, t, esc, hm, md, dir, starLabel, planetName, conName, openObj, closeObj, root,
-    onOpen: () => { photoOn = true; closeObj(); endAlign(); closeMenu(); if (view === 'gaze') setView('all', true); },
+    onOpen: () => { photoOn = true; closeObj(); endAlign(); closeMenu(); if (view === 'gaze') setView('sky', true); },
     onClose: () => { photoOn = false; closeObj(); } });
   $('ar-photo').addEventListener('click', () => PH.pick());
 
   function frame() { if (!on) return; if (!photoOn) draw(); raf = requestAnimationFrame(frame); }
 
   async function open() {
-    on = true; root.hidden = false; document.body.classList.add('ar-on'); resize(); frame();
+    on = true; root.hidden = false; document.body.classList.add('ar-on'); setView(view, true); resize(); frame(); // the sky darkness may have changed at home
     const needsTap = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
     if (needsTap) { $('ar-perm').hidden = false; }
     else if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) enableSensors();
@@ -556,7 +557,7 @@ export function createAR(deps) {
   }
   function close() {
     PH.close(); cameraOff(); closeObj(); arTarget = null; $('ar-undo').hidden = true;
-    if (view === 'gaze') { let v = 'all'; try { const q = localStorage.getItem('zenith.arview'); v = q === 'aim' || q === 'few' ? q : 'all'; } catch (e) { } setView(v, true); }
+    if (view === 'gaze') setView('sky', true);
     endAlign(); alignR = null; alignPrev = null;
     on = false; root.hidden = true; document.body.classList.remove('ar-on'); cancelAnimationFrame(raf);
     removeEventListener('deviceorientationabsolute', onAbs); removeEventListener('deviceorientation', onRel);
@@ -676,17 +677,20 @@ export function createAR(deps) {
   $('al-cancel').addEventListener('click', cancelAlign);
 
   // ---------- display level (v28) ----------
-  const VIEWS = ['all', 'aim', 'few', 'gaze'], VL = { all: 'viewAll', aim: 'viewAim', few: 'viewFew', gaze: 'viewGaze' }, VT = { all: 'viewToastAll', aim: 'viewToastAim', few: 'viewToastFew', gaze: 'viewToastGaze' };
+  const SKY_ORDER = ['city', 'suburb', 'dark'], SKY_OPT = { city: 'skyCity', suburb: 'skySuburb', dark: 'skyDarkOpt' };
   function note(txt, ms = 2500) { const n = $('ar-fov'); n.textContent = txt; n.hidden = false; clearTimeout(fovNote.t); fovNote.t = setTimeout(() => { n.hidden = true; }, ms); }
   function setView(v, quiet) {
-    view = v; root.dataset.view = v; root.classList.toggle('gaze', v === 'gaze'); root.classList.remove('peek');
-    $('ar-view-l').textContent = t(VL[v]);
+    view = v; root.dataset.view = v === 'gaze' ? 'gaze' : st.sky; root.classList.toggle('gaze', v === 'gaze'); root.classList.remove('peek');
+    $('ar-view-l').textContent = v === 'gaze' ? t('viewGaze') : t(SKIES[st.sky].key.replace(/S$/, 'N'));
     if (v === 'gaze') { closeObj(); closeMenu(); }
-    if (v !== 'gaze') { try { localStorage.setItem('zenith.arview', v); } catch (e) { } }
-    if (!quiet) note(t(VT[v]), v === 'gaze' ? 3000 : 1800);
+    if (!quiet) note(v === 'gaze' ? t('viewToastGaze') : t('viewToastSky', t(SKY_OPT[st.sky])), v === 'gaze' ? 3000 : 2200);
   }
   function peek() { root.classList.add('peek'); clearTimeout(peekT); peekT = setTimeout(() => root.classList.remove('peek'), 3000); }
-  $('ar-view').addEventListener('click', () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]));
+  $('ar-view').addEventListener('click', () => {
+    if (view === 'gaze') { setSky('city'); setView('sky'); return; }
+    const i = SKY_ORDER.indexOf(st.sky);
+    if (i >= SKY_ORDER.length - 1) setView('gaze'); else { setSky(SKY_ORDER[i + 1]); setView('sky'); }
+  });
   // while peeking, any control press keeps the controls up a little longer
   root.addEventListener('click', e => { if (view === 'gaze' && root.classList.contains('peek') && e.target.closest('button')) peek(); }, true);
   setView(view, true);
