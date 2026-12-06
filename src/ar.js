@@ -46,6 +46,7 @@ export function createAR(deps) {
   const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky } = deps;
   const magL = (m) => (JA ? `${mag(m)}等` : `mag ${mag(m)}`);
   const fShort = (f) => (JA ? f.short : f.shortEn || f.short);
+  let extraCache = { k: '', v: [] }; // v51: telescope planets and asteroids, per minute
   let sel = null, satSel = null, aimObj = null, aimTarget = null, satPts = [], starPts = [], plPtsLast = [], lastCard = 0, arTarget = null;
   const root = $('ar'), cv = $('arc'), ctx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, on = false, raf = 0;
@@ -337,11 +338,13 @@ export function createAR(deps) {
     }
     // v51: Uranus, Neptune, Pluto and the bright asteroids — drawn when the sky setting reaches them, or when searched for
     const tKey = arTarget ? OI.keyOf(arTarget) : '';
-    const extra = [
+    // positions change slowly: computed once per minute of sky time (Pluto's ephemeris is not cheap on a phone)
+    const xKey = Math.floor(d.getTime() / 60e3) + ':' + obs.lat + ',' + obs.lon;
+    if (extraCache.k !== xKey) extraCache = { k: xKey, v: [
       ...OUTER.map(pl => { const o = { kind: 'planet', body: pl.body, ja: pl.ja, en: pl.en, dwarf: !!pl.dwarf }; return { o, h: S.bodyAltAz(pl.body, d, obs), m: A.Illumination(pl.body, d).mag, body: pl.body }; }),
       ...(asteroidsFresh(d) ? ASTEROIDS : []).map(a => { const q = asteroidAt(a, d); return { o: { kind: 'minor', id: a.id, a }, h: map(q.ra, q.dec), m: q.mag, km: q.delta * A.KM_PER_AU }; }),
-    ];
-    for (const x of extra) {
+    ] };
+    for (const x of extraCache.v) {
       const aimed = tKey === OI.keyOf(x.o);
       if (x.h.alt < -1 || (x.m > lm && !aimed)) continue;
       const p = PA(x.h.alt, x.h.az); if (!p) continue;
