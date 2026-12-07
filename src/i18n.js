@@ -329,6 +329,7 @@ const D = {
   viewToastSky: { ja: (s) => `${s} · 星図・見ごろにも反映`, en: (s) => `${s} · also on the map and highlights` },
   dotsBtn: { ja: 'アプリの星を消す', en: 'Hide the app’s stars' },
   dotsOffHint: { ja: 'アプリの星の点を消しました。名前と線の位置に、カメラの本物の星が見えます', en: 'The app’s star dots are hidden. The real stars in the camera sit where the names and lines are' },
+  dotsOffHintPhoto: { ja: 'アプリの星の点を消しました。名前と線の位置に、写真の星が見えます', en: 'The app’s star dots are hidden. The photo’s own stars sit under the names and lines' },
   dotsOnHint: { ja: 'アプリの星を表示しています', en: 'Showing the app’s stars' },
   alBtn: { ja: '向きを合わせる', en: 'Line up' },
   alH1: { ja: '指で空をずらして、本物に重ねる', en: 'Drag the sky onto the real one' },
