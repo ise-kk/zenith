@@ -5,7 +5,7 @@ import { PROPER } from './propernames.js';
 import { t, JA, TZ, LOCALE } from './i18n.js';
 import { mtype, conName, starName, messierName, showerName } from './names.js';
 import { OUTER, ASTEROIDS, asteroidsFresh } from './minor.js';
-import { moreReady, loadMore, moreInfo, catalogue, properEn } from './starmore.js';
+import { moreReady, loadMore, moreInfo, catalogue, properEn, extraStars, extraDeep } from './starmore.js';
 import { resolveAsterisms } from './asterisms.js';
 
 // kanji words that appear in names -> reading (so "どせい", "せいうん", "りゅうせいぐん" work)
@@ -89,6 +89,9 @@ export function createSearch(deps) {
       if (!mi) continue;
       add({ kind: 'star', i }, starName(i), t('kStar'), [mi[0], mi[0].replace(/\s+/g, ''), en, ...catalogue(i)], 30 - DATA.stars[i][2] * 3);
     }
+    // v52: famous but too faint to draw — nearby stars and deep-sky objects beyond Messier
+    for (const n of extraStars()) add({ kind: 'xstar', n }, JA ? n[0] : n[1], t('kStar'), [n[0], n[1], n[9], n[9].replace(/\s+/g, '')], 50);
+    for (const m of extraDeep()) add({ kind: 'messier', m }, messierName(m), mtype(m[2]), [m[0], m[0].replace(/\s+/g, ''), m[1], m[7], ...m[9]], 40 - (m[3] ?? 8));
     const byM = {};
     for (const m of DATA.messier) { byM[m[0]] = m; add({ kind: 'messier', m }, messierName(m), mtype(m[2]), [m[0], m[1], MESSIER_EN[m[0]]], 40 - (m[3] || 8)); }
     for (const a of ALIAS) {

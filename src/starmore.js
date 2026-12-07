@@ -39,6 +39,14 @@ export function moreInfo(i) {
   const lum = ly ? Math.pow(10, 0.4 * (4.83 - (m - 5 * Math.log10(ly / 3.26156 / 10)))) : 0;
   return [designation(i), '', MORE.s[i] || '', ly, lum >= 10 ? Math.round(lum) : Math.round(lum * 10) / 10];
 }
+// v52: well-known things too faint to draw — nearby stars (with proper motion) and deep-sky objects beyond Messier
+export const extraStars = () => (MORE && MORE.n) || [];
+export const extraDeep = () => (MORE && MORE.x) || []; // [id, ja, type, mag, ra, dec, con index, en, size′, search keys] — the Messier shape plus en
+// position of a nearby star at date d (J2000 degrees, moved by its proper motion)
+export function xstarAt(n, d) {
+  const yr = (d.getTime() - Date.UTC(2000, 0, 1, 12)) / 31557600000, dec = n[3] + n[5] / 3.6e6 * yr;
+  return [n[2] + n[4] / 3.6e6 * yr / Math.cos(n[3] * Math.PI / 180), dec];
+}
 export const properEn = (i) => (MORE && MORE.p[i]) || '';
 // catalogue numbers shown on the card and used as search keys
 export function catalogue(i) {

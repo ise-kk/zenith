@@ -7,7 +7,7 @@ import { t, JA, TZ, LOCALE, kmText, lightTime, magT, magU, magWord } from './i18
 const SOL_LINK = false;
 import { mtype, conName, starName, starAlt, messierName, planetName, showerName } from './names.js';
 import { asteroidAt } from './minor.js';
-import { moreInfo, catalogue } from './starmore.js';
+import { moreInfo, catalogue, xstarAt } from './starmore.js';
 export { mtype };
 
 const PLANET_NOTE = {
@@ -28,7 +28,8 @@ const MINOR_NOTE = {
 };
 // v51: what it takes to see something, from its magnitude and the sky setting. Extended objects (galaxies, nebulae) spread their
 // light, so they count as fainter than their catalogue magnitude.
-const SPREAD = { s: 1.5, e: 1.5, i: 1.5, 不規則銀河: 1.5, sfr: 1.5, rn: 1.5, 超新星残骸: 1.5, 惑星状星雲: 0.5, 球状星団: 0.5 };
+const NO_MAG = ['sfr', '超新星残骸', 'dark', 'cln', 'rn']; // nebulae with no catalogue magnitude (v52)
+const SPREAD = { gal: 1.5, cln: 1, s: 1.5, e: 1.5, i: 1.5, 不規則銀河: 1.5, sfr: 1.5, rn: 1.5, 超新星残骸: 1.5, 惑星状星雲: 0.5, 球状星団: 0.5 };
 export function needKey(m, lm, ext) {
   if (m <= lm) return ext ? 'needEyeFaint' : 'needEye';
   if (m <= 6) return 'needEyeDark';
@@ -56,6 +57,7 @@ export function createObjInfo(deps) {
     if (o.kind === 'planet' || o.kind === 'moon' || o.kind === 'sun') return S.bodyAltAz(o.body, d, obs);
     if (o.kind === 'star') { const s = DATA.stars[o.i]; return S.horizonMapper(d, obs)(s[0], s[1]); }
     if (o.kind === 'messier') return S.horizonMapper(d, obs)(o.m[4], o.m[5]);
+    if (o.kind === 'xstar') { const [ra, dec] = xstarAt(o.n, d); return S.horizonMapper(d, obs)(ra, dec); }
     if (o.kind === 'shower') return S.horizonMapper(d, obs)(o.sh.ra, o.sh.dec);
     if (o.kind === 'con') { const c = DATA.cons.find(c => c.id === o.id); return S.horizonMapper(d, obs)(c.lab[0], c.lab[1]); }
     if (o.kind === 'aster') return S.horizonMapper(d, obs)(o.a.ra, o.a.dec); // the middle of the group (v44)
@@ -70,6 +72,7 @@ export function createObjInfo(deps) {
     if (o.kind === 'sun') return t('sun');
     if (o.kind === 'star') return starName(o.i);
     if (o.kind === 'messier') return messierName(o.m);
+    if (o.kind === 'xstar') return JA ? o.n[0] : o.n[1];
     if (o.kind === 'shower') return showerName(o.sh);
     if (o.kind === 'con') { const c = DATA.cons.find(c => c.id === o.id); return c ? conName(c) : o.id; }
     if (o.kind === 'sat') { const f = S.FEATURED[o.sat.id]; if (f) return JA ? f.ja : f.en; const i = describeSat(o.sat); return i.ja || o.sat.name; }
@@ -78,7 +81,7 @@ export function createObjInfo(deps) {
     if (o.kind === 'minor') return JA ? o.a.ja : o.a.en;
     return '';
   }
-  function keyOf(o) { return o.kind + ':' + (o.i ?? o.id ?? o.g ?? (o.sat && o.sat.id) ?? (o.m && o.m[0]) ?? (o.sh && o.sh.code) ?? o.ja); }
+  function keyOf(o) { return o.kind + ':' + (o.i ?? o.id ?? o.g ?? (o.sat && o.sat.id) ?? (o.m && o.m[0]) ?? (o.n && o.n[1]) ?? (o.sh && o.sh.code) ?? o.ja); }
   // next rise for a fixed RA/Dec (stars, Messier, radiants)
   function nextRiseFixed(ra, dec, t0) {
     const alt = (ms) => S.horizonMapper(new Date(ms), st.place)(ra, dec).alt;
@@ -206,8 +209,17 @@ export function createObjInfo(deps) {
       out.sub = con ? esc(conName(con)) : '';
       const r = !(p.alt > 0) ? nextRiseFixed(m[4], m[5], d.getTime()) : null;
       out.now = nowLine(p, p.alt > 0 ? '' : r ? t('risesAbout', when(r, d)) : '');
-      out.facts = [row(t('brightness'), m[3] != null ? magU(m[3]) : ''), m[3] != null ? need(m[3], SPREAD[m[2]] || 0) : '', con ? row(t('constellation'), esc(conName(con))) : ''];
+      out.facts = [row(t('brightness'), m[3] != null ? magU(m[3]) : ''), m[3] != null ? need(m[3], SPREAD[m[2]] || 0) : NO_MAG.includes(m[2]) ? row(t('needH'), t('needPhoto')) : '', m[8] ? row(t('apparentSize'), m[8] >= 60 ? t('degAbout', (m[8] / 60).toFixed(1)) : `${Math.round(m[8])}′`) : '', con ? row(t('constellation'), esc(conName(con))) : ''];
       if (con) out.actions.push({ label: t('seeCon', conName(con)), con: con.id });
+    } else if (o.kind === 'xstar') { // v52: nearby stars fainter than the map (HYG v4.1, proper motion applied)
+      const n = o.n, [ra, dec] = xstarAt(n, d), con = DATA.cons[n[10]];
+      out.kind = t('kStar') + (con ? ` · ${conName(con)}` : '');
+      out.sub = [JA ? n[1] : '', n[9], n[8] ? t('spectrum', n[8]) : ''].filter(Boolean).map(esc).join(' · ');
+      const r = !(p.alt > 0) ? nextRiseFixed(ra, dec, d.getTime()) : null;
+      out.now = nowLine(p, p.alt > 0 ? ` · ${magU(n[6])}` : r ? t('risesAbout', when(r, d)) : '');
+      out.lead = JA ? n[11] : '';
+      out.facts = [row(t('brightness'), magU(n[6])), need(n[6]), row(t('distance'), t('lyAbout', fmtLy(n[7]))), row(t('pmH'), t('pmV', (Math.hypot(n[4], n[5]) / 1000).toFixed(1))), con ? row(t('constellation'), esc(conName(con))) : ''];
+      out.foot = t('xstarFoot');
     } else if (o.kind === 'minor') { // asteroids (v51): two-body orbits from JPL, see minor.js
       const a = o.a, q = asteroidAt(a, d), km = q.delta * A.KM_PER_AU;
       out.kind = t(a.dwarf ? 'kDwarf' : 'kAsteroid');
