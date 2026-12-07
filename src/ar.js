@@ -8,6 +8,7 @@ import { conName, starLabel, planetName, showerName } from './names.js';
 import { createPhoto } from './photo.js';
 import { OUTER, ASTEROIDS, asteroidAt, asteroidsFresh } from './minor.js';
 import { moreReady, loadMore } from './starmore.js';
+import { photoOn as photoSkyOn, photoAlpha, renderPoint } from './photosky.js';
 const D2R = Math.PI / 180;
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -47,13 +48,14 @@ export function createAR(deps) {
   const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky } = deps;
   const magL = (m) => (JA ? `${mag(m)}等` : `mag ${mag(m)}`);
   const fShort = (f) => (JA ? f.short : f.shortEn || f.short);
+  let photoCreditOn = false, photoHinted = false; // v53 trial: the photo's credit line, the one-time zoom hint
   let extraCache = { k: '', v: [] }; // v51: telescope planets and asteroids, per minute
   let sel = null, satSel = null, aimObj = null, aimTarget = null, satPts = [], starPts = [], plPtsLast = [], lastCard = 0, arTarget = null;
   const root = $('ar'), cv = $('arc'), ctx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, on = false, raf = 0;
   let fov = 62; // vertical field of view, degrees (camera off: free zoom; camera on: saved camera view / zoom)
   let cam0 = null; // camera MediaStream when the camera background is on
-  let dotsOff = false; // camera only: hide the app's star/planet dots so the real ones in the video show (names and lines stay)
+  let dotsOff = false; // camera or photo sky (v53): hide the app's star/planet dots so the real ones in the video show (names and lines stay)
   // v27: the camera's true field of view is measured once (with the Moon) and saved as the focal length
   // relative to the video's long side, so it holds for either orientation and any screen crop.
   // Pinch then zooms the video and the sky together (the overlay can no longer drift from the scenery).
@@ -239,10 +241,22 @@ export function createAR(deps) {
     g.addColorStop(1, rgb(topC.map((c, i) => c + (botC[i] - c) * k(hBot) * 0.8)));
     if (cam0) { ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
     else { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    // photo sky (prototype): not over the camera, and not in daylight
+    // zoomed in past what the photo can show, it steps back: dimmer behind the app's sharp star dots, but never gone
+    // (a photo that vanishes on zoom reads as a bug). fov 40° and wider: all photo; 20° and narrower: 30 % photo, all dots.
+    const phZ = Math.max(0, Math.min(1, (fov - 20) / 20)), phZs = phZ * phZ * (3 - 2 * phZ);
+    const ph0 = photoSkyOn() && !cam0 && !photoOn ? photoAlpha(sun.alt) : 0;
+    // v53: 'hide the app's stars' works over the photo too (then the photo stays bright when zoomed: it is all there is)
+    const hideDots = dotsOff && (!!cam0 || ph0 > 0); // stars only: the photo has no planets or Moon of today, so those keep their dots
+    const dotsBtn = $('ar-dots'), showDotsBtn = !!cam0 || ph0 > 0; if (dotsBtn.hidden === showDotsBtn) dotsBtn.hidden = !showDotsBtn;
+    const phA = hideDots ? ph0 : ph0 * phZs; // how much the photo stands in for the drawn stars
+    if (ph0 > 0) { const pc = renderPoint(W, H, DPR, cam, f, d, obs, ph0 * (hideDots ? 1 : 0.3 + 0.7 * phZs)); if (pc) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pc, 0, 0); ctx.restore(); } }
+    photoCreditOn = ph0 > 0;
+    if (ph0 > 0 && !photoHinted) { photoHinted = true; try { if (!localStorage.getItem('zenith.photosky.hint')) { localStorage.setItem('zenith.photosky.hint', '1'); hint(t('photoZoomHint')); } } catch (e) { } }
     const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
 
     // Milky Way (faint)
-    if (nightK > 0.1 && !cam0) {
+    if (nightK > 0.1 && !cam0 && ph0 === 0) {
       DATA.mw.forEach((polys, li) => {
         ctx.fillStyle = `rgba(190,200,230,${(0.03 + li * 0.006) * nightK * Math.max(0, Math.min(1, (sky.lm - 4) / 2))})`;
         ctx.beginPath();
@@ -299,9 +313,9 @@ export function createAR(deps) {
       const m = s[2] + 0.25 * (air - 1); if (m > lm) continue;
       const kk = Math.pow(10, -0.4 * (m - lm));
       const rad = Math.min(0.6 + Math.sqrt(kk) * 0.6, 5) * zoom;
-      const a = Math.min(1, 0.3 + kk * 0.12);
+      const a = Math.min(1, 0.3 + kk * 0.12) * (s[2] < 3 ? 1 - phA * 0.35 : 1 - phA); // the photo has its own stars; bright ones keep a dot
       const c = STAR_RGB[i];
-      if (!(cam0 && dotsOff)) {
+      if (!hideDots) {
         if (rad > 2) { const gg = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad * 3); gg.addColorStop(0, rgb(c, a * 0.45)); gg.addColorStop(1, rgb(c, 0)); ctx.fillStyle = gg; ctx.fillRect(p[0] - rad * 3, p[1] - rad * 3, rad * 6, rad * 6); }
         ctx.fillStyle = rgb(c, a); ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill();
       }
@@ -454,6 +468,7 @@ export function createAR(deps) {
     // guide to the next space-station pass
     if (gaze) $('ar-guide').hidden = true; else guide(d, P, f, cx, cy);
     if (aligning) drawAlign(d, obs, P);
+    if (photoCreditOn && !gaze) { ctx.fillStyle = 'rgba(200,208,224,.6)'; ctx.font = `${fs(10)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t('photoCredit'), W / 2, 74); ctx.textAlign = 'left'; }
 
     // reticle readout
     const where = t('arWhere', dir(look.az), Math.round(look.az), Math.round(look.alt));
@@ -609,10 +624,10 @@ export function createAR(deps) {
     $('ar-cam').setAttribute('aria-pressed', 'false'); root.classList.remove('cam'); fov = 62;
     endCalib(); endHand(false); closeMenu(); zoomK = 1; applyZoom(); $('ar-fovbtn').hidden = true;
     // 向きを合わせるは本物の月・星が映っているときだけ（v32）。合わせた結果はそのまま残す。
-    if (aligning) cancelAlign(); $('ar-align').hidden = true; $('ar-dots').hidden = true; dotsOff = false; $('ar-dots').setAttribute('aria-pressed', 'false');
+    if (aligning) cancelAlign(); $('ar-align').hidden = true; if (!photoSkyOn()) { $('ar-dots').hidden = true; dotsOff = false; $('ar-dots').setAttribute('aria-pressed', 'false'); }
   }
   $('ar-cam').addEventListener('click', () => { cam0 ? cameraOff() : cameraOn(); });
-  $('ar-dots').addEventListener('click', () => { dotsOff = !dotsOff; $('ar-dots').setAttribute('aria-pressed', String(dotsOff)); hint(t(dotsOff ? 'dotsOffHint' : 'dotsOnHint')); });
+  $('ar-dots').addEventListener('click', () => { dotsOff = !dotsOff; $('ar-dots').setAttribute('aria-pressed', String(dotsOff)); hint(t(dotsOff ? (cam0 ? 'dotsOffHint' : 'dotsOffHintPhoto') : 'dotsOnHint')); });
   $('ar-red').addEventListener('click', () => { const r = root.classList.toggle('red'); $('ar-red').setAttribute('aria-pressed', String(r)); });
 
   // ---------- one-point pointing fix (field test A) ----------
