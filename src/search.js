@@ -5,6 +5,7 @@ import { PROPER } from './propernames.js';
 import { t, JA, TZ, LOCALE } from './i18n.js';
 import { mtype, conName, starName, messierName, showerName } from './names.js';
 import { OUTER, ASTEROIDS, asteroidsFresh } from './minor.js';
+import { moreReady, loadMore, moreInfo, catalogue, properEn, extraStars, extraDeep } from './starmore.js';
 import { resolveAsterisms } from './asterisms.js';
 
 // kanji words that appear in names -> reading (so "どせい", "せいうん", "りゅうせいぐん" work)
@@ -48,8 +49,8 @@ const catOf = (o) => ({ planet: 'planet', minor: 'planet', moon: 'planet', sun: 
 
 export function createSearch(deps) {
   const { st, S, A, DATA, OI, dir, esc, TR } = deps;
-  let index = null, satCount = -1, trainCount = -1;
-  const stale = () => !index || satCount !== st.sats.length || (TR && trainCount !== TR.groups().length);
+  let index = null, satCount = -1, trainCount = -1, withMore = false;
+  const stale = () => !index || satCount !== st.sats.length || (TR && trainCount !== TR.groups().length) || withMore !== moreReady();
 
   function build() {
     const it = [];
@@ -77,10 +78,20 @@ export function createSearch(deps) {
       const inf = DATA.info[i], s = DATA.stars[i], en = PROPER[i];
       if (en && byProper[en] != null) continue;          // companions of a named star (e.g. Capella B) are not listed separately
       if (en) byProper[en] = i;
-      if (!inf || (!inf[1] && !en && s[2] > 3)) continue;
+      if (!inf || (!inf[1] && !en && s[2] > 3 && !moreReady())) continue; // v52: with stars-more.json every star is listed
       const bayer = inf[0] || '';
-      add({ kind: 'star', i }, starName(i), t('kStar'), [inf[1], en, bayer, bayer.replace(/\s+/g, '')], 70 - s[2] * 5 + ((JA ? inf[1] : en) ? 20 : 0));
+      add({ kind: 'star', i }, starName(i), t('kStar'), [inf[1], en, bayer, bayer.replace(/\s+/g, ''), ...catalogue(i)], 70 - s[2] * 5 + ((JA ? inf[1] : en) ? 20 : 0));
     }
+    // v52: the stars without a name in data.js — found by designation (61 Cyg, HR 8085, HIP …, HD …) or their IAU name
+    if (moreReady()) for (let i = 0; i < DATA.stars.length; i++) {
+      if (DATA.info[i]) continue;
+      const mi = moreInfo(i), en = properEn(i);
+      if (!mi) continue;
+      add({ kind: 'star', i }, starName(i), t('kStar'), [mi[0], mi[0].replace(/\s+/g, ''), en, ...catalogue(i)], 30 - DATA.stars[i][2] * 3);
+    }
+    // v52: famous but too faint to draw — nearby stars and deep-sky objects beyond Messier
+    for (const n of extraStars()) add({ kind: 'xstar', n }, JA ? n[0] : n[1], t('kStar'), [n[0], n[1], n[9], n[9].replace(/\s+/g, '')], 50);
+    for (const m of extraDeep()) add({ kind: 'messier', m }, messierName(m), mtype(m[2]), [m[0], m[0].replace(/\s+/g, ''), m[1], m[7], ...m[9]], 40 - (m[3] ?? 8));
     const byM = {};
     for (const m of DATA.messier) { byM[m[0]] = m; add({ kind: 'messier', m }, messierName(m), mtype(m[2]), [m[0], m[1], MESSIER_EN[m[0]]], 40 - (m[3] || 8)); }
     for (const a of ALIAS) {
@@ -95,7 +106,7 @@ export function createSearch(deps) {
     }
     for (const c of (TR ? TR.active(new Date(st.t)) : [])) add({ kind: 'train', g: c.g.id }, t('train'), t('catSat'), ['スターリンク', 'スターリンクトレイン', 'starlink', 'starlink train', 'トレイン'], 115);
     // one entry per object (aliases can duplicate a star/Messier entry): keep the best label per object
-    index = it; satCount = st.sats.length; trainCount = TR ? TR.groups().length : 0;
+    index = it; withMore = moreReady(); satCount = st.sats.length; trainCount = TR ? TR.groups().length : 0;
   }
 
   const dist1 = (a, b) => { // edit distance <= 1 ?
@@ -197,7 +208,8 @@ export function createSearch(deps) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = list.querySelector('button[data-i]'); if (b) b.click(); } if (e.key === 'Escape') close(); });
   $('find-close').addEventListener('click', close);
   box.addEventListener('click', e => { if (e.target === box) close(); });
-  function open(pick) { onPick = pick; box.hidden = false; input.value = ''; cat = null; refresh(); setTimeout(() => input.focus(), 30); }
+  function open(pick) { onPick = pick; box.hidden = false; input.value = ''; cat = null; refresh(); setTimeout(() => input.focus(), 30);
+    loadMore().then(() => { if (!box.hidden) refresh(); }).catch(() => { }); } // v52: every star becomes findable once this arrives
   function close() { box.hidden = true; input.blur(); }
   return { open, close, query, _romaji: romaji };
 }
