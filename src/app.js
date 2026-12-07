@@ -3,7 +3,7 @@ import { createAR } from './ar.js';
 import { createObjInfo } from './objinfo.js';
 import { createSearch } from './search.js';
 import { moreReady, loadMore, moreInfo } from './starmore.js';
-import { photoOn, photoAlpha, renderHome, setPhoto, photoWanted, photoState, photoSupported, whenReady } from './photosky.js';
+import { setPhoto, photoWanted, photoState, photoSupported, whenReady } from './photosky.js';
 import { createTrains } from './trains.js';
 import { createShare } from './share.js';
 import { createTopics } from './topics.js';
@@ -218,8 +218,8 @@ function draw() {
   g.addColorStop(0, rgb(sky.top)); g.addColorStop(0.75, rgb(mix(sky.top, sky.bottom, 0.45))); g.addColorStop(1, rgb(sky.bottom));
   ctx.fillStyle = g; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
   // photo sky (prototype): the ESO panorama under everything else; the drawn stars and Milky Way step back as it shows
-  const phA = photoOn() ? photoAlpha(sun.alt) : 0;
-  if (phA > 0) { const pc = renderHome(W, H, DPR, CX, CY, R, d, obs, phA); if (pc) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pc, 0, 0); ctx.restore(); } photoCredit = true; } else photoCredit = false;
+  // photo sky (trial): Point only — on the small home disc the photo's stars were tiny next to the drawn ones (12/08)
+  const phA = 0;
 
   const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
   // Milky Way

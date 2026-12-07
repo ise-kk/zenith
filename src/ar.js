@@ -48,7 +48,7 @@ export function createAR(deps) {
   const { $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt, focusCon, dir, dir8, mag, esc, hm, md, SKIES, OI, TR, TP, setSky } = deps;
   const magL = (m) => (JA ? `${mag(m)}等` : `mag ${mag(m)}`);
   const fShort = (f) => (JA ? f.short : f.shortEn || f.short);
-  let photoCreditOn = false; // v53 trial: the photo's credit line
+  let photoCreditOn = false, photoHinted = false; // v53 trial: the photo's credit line, the one-time zoom hint
   let extraCache = { k: '', v: [] }; // v51: telescope planets and asteroids, per minute
   let sel = null, satSel = null, aimObj = null, aimTarget = null, satPts = [], starPts = [], plPtsLast = [], lastCard = 0, arTarget = null;
   const root = $('ar'), cv = $('arc'), ctx = cv.getContext('2d');
@@ -242,13 +242,18 @@ export function createAR(deps) {
     if (cam0) { ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, 0, W, H); }
     else { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     // photo sky (prototype): not over the camera, and not in daylight
-    const phA = photoSkyOn() && !cam0 && !photoOn ? photoAlpha(sun.alt) : 0;
-    if (phA > 0) { const pc = renderPoint(W, H, DPR, cam, f, d, obs, phA); if (pc) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pc, 0, 0); ctx.restore(); } }
-    photoCreditOn = phA > 0;
+    // zoomed in past what the photo can show, it steps back: dimmer behind the app's sharp star dots, but never gone
+    // (a photo that vanishes on zoom reads as a bug). fov 40° and wider: all photo; 20° and narrower: 30 % photo, all dots.
+    const phZ = Math.max(0, Math.min(1, (fov - 20) / 20)), phZs = phZ * phZ * (3 - 2 * phZ);
+    const ph0 = photoSkyOn() && !cam0 && !photoOn ? photoAlpha(sun.alt) : 0;
+    const phA = ph0 * phZs; // how much the photo stands in for the drawn stars
+    if (ph0 > 0) { const pc = renderPoint(W, H, DPR, cam, f, d, obs, ph0 * (0.3 + 0.7 * phZs)); if (pc) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pc, 0, 0); ctx.restore(); } }
+    photoCreditOn = ph0 > 0;
+    if (ph0 > 0 && !photoHinted) { photoHinted = true; try { if (!localStorage.getItem('zenith.photosky.hint')) { localStorage.setItem('zenith.photosky.hint', '1'); hint(t('photoZoomHint')); } } catch (e) { } }
     const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
 
     // Milky Way (faint)
-    if (nightK > 0.1 && !cam0 && phA < 0.5) {
+    if (nightK > 0.1 && !cam0 && ph0 === 0) {
       DATA.mw.forEach((polys, li) => {
         ctx.fillStyle = `rgba(190,200,230,${(0.03 + li * 0.006) * nightK * Math.max(0, Math.min(1, (sky.lm - 4) / 2))})`;
         ctx.beginPath();
