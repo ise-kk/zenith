@@ -7,6 +7,7 @@ import { t, JA, TZ, LOCALE, kmText, lightTime, magT, magU, magWord } from './i18
 const SOL_LINK = false;
 import { mtype, conName, starName, starAlt, messierName, planetName, showerName } from './names.js';
 import { asteroidAt } from './minor.js';
+import { moreInfo, catalogue } from './starmore.js';
 export { mtype };
 
 const PLANET_NOTE = {
@@ -182,7 +183,7 @@ export function createObjInfo(deps) {
         if (SOL_LINK) out.actions.push({ label: t('solBtn'), href: 'https://ise-kk.github.io/sol-atlas/#sun' });
       }
     } else if (o.kind === 'star') {
-      const s = DATA.stars[o.i], inf = DATA.info[o.i] || [];
+      const s = DATA.stars[o.i], inf = DATA.info[o.i] || moreInfo(o.i) || [];
       const col = inf[2] && SPEC_COLOR[inf[2][0]] ? SPEC_COLOR[inf[2][0]][JA ? 0 : 1] : null;
       const con = DATA.cons[s[4]];
       out.kind = t('kStar') + (con ? ` · ${conName(con)}` : '');
@@ -195,6 +196,7 @@ export function createObjInfo(deps) {
         need(s[2]),
         inf[3] ? row(t('distance'), t('lyAbout', fmtLy(inf[3]))) : '',
         con ? row(t('constellation'), esc(conName(con))) : '',
+        catalogue(o.i).length ? row(t('catNo'), esc(catalogue(o.i).filter(c => c !== inf[0]).join(' · '))) : '', // v52
       ];
       if (con) out.actions.push({ label: t('seeCon', conName(con)), con: con.id });
       out.foot = t('starFoot');

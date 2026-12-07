@@ -461,7 +461,7 @@ const D = {
   seeCon: { ja: (n) => `${n}を見る`, en: (n) => `Show ${n}` },
   starFoot: { ja: '星のデータ: HYG v4.1。遠い星ほど距離の誤差が大きくなります。', en: 'Star data: HYG v4.1. Distances are less certain for far stars.' },
   // v51: what it takes to see it (objinfo needKey)
-  needH: { ja: '見るには', en: 'To see it' },
+  needH: { ja: '見るには', en: 'To see it' }, catNo: { ja: 'カタログ番号', en: 'Catalogue' },
   needEye: { ja: '肉眼で見えます', en: 'Naked eye' }, needEyeFaint: { ja: '肉眼でもぼんやり見えます', en: 'A faint smudge to the naked eye' },
   needEyeDark: { ja: '暗い空なら肉眼でも。双眼鏡なら確実です', en: 'Naked eye under a dark sky; easy in binoculars' },
   needBino: { ja: '双眼鏡で見えます', en: 'Binoculars' }, needScope8: { ja: '小さな望遠鏡（口径8cmほど）で見えます', en: 'A small telescope (about 8 cm)' },

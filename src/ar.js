@@ -7,6 +7,7 @@ import { t, JA, kmText, magWord } from './i18n.js';
 import { conName, starLabel, planetName, showerName } from './names.js';
 import { createPhoto } from './photo.js';
 import { OUTER, ASTEROIDS, asteroidAt, asteroidsFresh } from './minor.js';
+import { moreReady, loadMore } from './starmore.js';
 const D2R = Math.PI / 180;
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -189,7 +190,8 @@ export function createAR(deps) {
     const consider = (list, rad, get) => { for (const q of list) { const dd = Math.hypot(q.x - x, q.y - y); if (dd < rad && dd < bd) { bd = dd; best = get(q); } } };
     consider(satPts, 34, q => q.train ? { kind: 'train', g: q.train } : { kind: 'sat', sat: q.sat });
     consider(plPtsLast, 34, q => q.o);
-    if (!best) consider(starPts, 24, q => ({ kind: 'star', i: q.i }));
+    if (!best) consider(starPts.filter(q => q.named), 24, q => ({ kind: 'star', i: q.i }));
+    if (!best) consider(starPts.filter(q => !q.named), 12, q => ({ kind: 'star', i: q.i }));
     if (best) { openObj(best); return; }
     if (sel) closeObj();
   }
@@ -304,7 +306,7 @@ export function createAR(deps) {
         ctx.fillStyle = rgb(c, a); ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill();
       }
       const inf = DATA.info[i];
-      if (inf) starPts.push({ x: p[0], y: p[1], i });
+      starPts.push({ x: p[0], y: p[1], i, named: !!inf }); // v52: every drawn star can be tapped (unnamed ones from closer)
       if (inf && !gaze && ((DATA.cons[s[4]] && DATA.cons[s[4]].id === active && s[2] < 3.6) || s[2] < 1.5)) labels.push([p[0], p[1], starLabel(i)]);
     }
     ctx.font = `${fs(12)}px "Zen Kaku Gothic New", sans-serif`; ctx.fillStyle = 'rgba(232,230,222,.85)'; ctx.textAlign = 'left';
@@ -513,6 +515,7 @@ export function createAR(deps) {
   const card = $('ar-sat');
   const cardHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: () => { } };
   function openObj(o) {
+    if (o.kind === 'star' && !DATA.info[o.i] && !moreReady()) { loadMore().then(() => openObj(o)).catch(() => { }); return; } // v52
     if (TP) TP.opened(o);
     sel = o; satSel = o.kind === 'sat' ? o.sat : null; lastCard = 0;
     const c = $('card'); if (c) c.hidden = true; st.focusCon = null;
@@ -859,5 +862,5 @@ export function createAR(deps) {
   $('cb-cancel').addEventListener('click', endCalib);
   addEventListener('resize', () => { if (on) { resize(); renderCalib(); } });
   document.addEventListener('visibilitychange', async () => { if (on && document.visibilityState === 'visible' && navigator.wakeLock) { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { } } });
-  return { open, close, isOn: () => on, setTarget, setView, _look: (alt, az) => { look = { alt, az }; }, _lookTarget: () => { const p = arTarget && OI.posOf(arTarget, new Date(st.t)); if (p) look = { alt: p.alt, az: p.az }; return p; }, _align: { get R() { return alignR; }, start: startAlign, go: doAlign, get cand() { return alignCand; } }, _photo: PH, _cal: { solveCalib, startCalib, get cal() { return cal; }, set target(b) { target = b; sensor = true; lastEvt = performance.now(); recent.length = 0; } } };
+  return { open, close, isOn: () => on, setTarget, setView, _look: (alt, az) => { look = { alt, az }; }, _starPts: () => starPts, _lookTarget: () => { const p = arTarget && OI.posOf(arTarget, new Date(st.t)); if (p) look = { alt: p.alt, az: p.az }; return p; }, _align: { get R() { return alignR; }, start: startAlign, go: doAlign, get cand() { return alignCand; } }, _photo: PH, _cal: { solveCalib, startCalib, get cal() { return cal; }, set target(b) { target = b; sensor = true; lastEvt = performance.now(); recent.length = 0; } } };
 }

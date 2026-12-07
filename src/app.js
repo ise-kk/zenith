@@ -2,6 +2,7 @@ import * as S from './sky.js';
 import { createAR } from './ar.js';
 import { createObjInfo } from './objinfo.js';
 import { createSearch } from './search.js';
+import { moreReady, loadMore, moreInfo } from './starmore.js';
 import { createTrains } from './trains.js';
 import { createShare } from './share.js';
 import { createTopics } from './topics.js';
@@ -290,7 +291,7 @@ function draw() {
   }
   // stars
   const lm = sky.lm;
-  starScreen = [];
+  starScreen = []; faintScreen = [];
   for (let i = 0; i < DATA.stars.length; i++) {
     const s = DATA.stars[i];
     if (s[2] > lm) break;
@@ -311,7 +312,7 @@ function draw() {
       ctx.fillStyle = gg; ctx.fillRect(x - rad * 3.2, y - rad * 3.2, rad * 6.4, rad * 6.4);
     }
     ctx.fillStyle = rgb(c, a); ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
-    if (DATA.info[i]) starScreen.push({ i, x, y, alt: h.alt, az: h.az, mag: s[2] });
+    if (DATA.info[i]) starScreen.push({ i, x, y, alt: h.alt, az: h.az, mag: s[2] }); else faintScreen.push({ i, x, y, alt: h.alt, az: h.az, mag: s[2] }); // v52
   }
   mesScreen = [];
   // labels: active constellation name, its bright stars, Messier objects when focused
@@ -471,7 +472,7 @@ function draw() {
   if (hc > 0) ctx.restore();
 }
 let hits = [];
-let hoverCon = null, starScreen = [], mesScreen = [], radScreen = [];
+let hoverCon = null, starScreen = [], faintScreen = [], mesScreen = [], radScreen = [];
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 // horizon (alt, az) -> J2000 RA/Dec, inverse of horizonMapper (rotation transpose)
 function horToEq(date, obs, alt, az) {
@@ -568,13 +569,14 @@ function drawHover() {
   if (!best) {
     let bs = null, bsd = 9;
     for (const ss of starScreen) { const dd = Math.hypot(ss.x - mouse[0], ss.y - mouse[1]); if (dd < bsd) { bsd = dd; bs = ss; } }
+    if (!bs) { bsd = 4; for (const ss of faintScreen) { const dd = Math.hypot(ss.x - mouse[0], ss.y - mouse[1]); if (dd < bsd) { bsd = dd; bs = ss; } } } // v52
     if (bs) best = { kind: 'star', ...bs };
   }
   const pos = unproj(mouse[0], mouse[1]);
   const where = t('altDir', pos.alt.toFixed(0), dir(pos.az));
   let html;
   if (best && best.kind === 'star') {
-    const inf = DATA.info[best.i], s = DATA.stars[best.i];
+    const inf = DATA.info[best.i] || moreInfo(best.i) || [], s = DATA.stars[best.i];
     const nm = starName(best.i), alt2 = starAlt(best.i);
     const bits = [JA ? `${mag(s[2])}等` : `mag ${mag(s[2])}`];
     if (inf[2]) bits.push(t('spectrum', esc(inf[2])));
@@ -1054,6 +1056,8 @@ function objectAt(x, y, touch) {
   if (!best) consider(radScreen, rBody, h => h.o);
   if (!best) consider(mesScreen, rStar + 2, h => h.o);
   if (!best) consider(starScreen, rStar, h => ({ kind: 'star', i: h.i }));
+  // v52: a star without a name only for a precise mouse click (on a phone the faint stars are too dense: a tap on the sky picks the constellation)
+  if (!best && !touch) consider(faintScreen, 4, h => ({ kind: 'star', i: h.i }));
   return best;
 }
 cv.addEventListener('pointerup', e => {
@@ -1174,6 +1178,7 @@ st.sel = null;
 const ocard = $('ocard');
 const ocHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: (p) => { st.focusPass = p; closeObjCard(); setTime(p.start.t - 30e3, 10); } };
 function openObj(o) {
+  if (o.kind === 'star' && !DATA.info[o.i] && !moreReady()) { loadMore().then(() => openObj(o)).catch(() => { }); return; } // v52: its catalogue data first
   TP.opened(o);
   if (st.focusCon) focusCon(null);
   st.sel = o; ocard.hidden = false; document.querySelector('.legend').hidden = true;
@@ -1196,7 +1201,7 @@ function pickFound(o) {
 }
 // search lives in the pointing view (it guides you there); the star map shows a tonight path when you tap something
 $('ar-find').addEventListener('click', () => finder.open(pickFound));
-window.__zen = { st, ar, TR, computeNight, openObj, focusCon };
+window.__zen = { _faint: () => faintScreen, _named: () => starScreen, st, ar, TR, computeNight, openObj, focusCon };
 
 // ---------- share ----------
 const sharer = createShare({ st, S, A, DATA, STAR_RGB, skyState, OI, TR, hm, md, placeName, fShort });

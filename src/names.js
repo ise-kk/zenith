@@ -1,6 +1,7 @@
 // Names of things in the current language.
 import { JA } from './i18n.js';
 import { PROPER } from './propernames.js';
+import { moreInfo, properEn } from './starmore.js';
 
 const DATA = window.ZENITH_DATA;
 const hasKana = (s) => /[぀-ヿ一-鿿]/.test(s || '');
@@ -17,21 +18,21 @@ export const conById = (id) => DATA.cons.find(c => c.id === id);
 
 // full name for cards and lists
 export function starName(i) {
-  const inf = DATA.info[i] || [];
+  const inf = DATA.info[i] || moreInfo(i) || [];
   if (JA) return inf[1] || inf[0] || '恒星';
-  return PROPER[i] || inf[0] || (hasKana(inf[1]) ? '' : inf[1]) || 'Star';
+  return (PROPER[i] || properEn(i)) || inf[0] || (hasKana(inf[1]) ? '' : inf[1]) || 'Star';
 }
 // short label drawn on the map
 export function starLabel(i) {
-  const inf = DATA.info[i] || [];
+  const inf = DATA.info[i] || moreInfo(i) || [];
   if (JA) return inf[1] && hasKana(inf[1]) ? inf[1] : (inf[0] || inf[1]);
-  return PROPER[i] || inf[0] || '';
+  return (PROPER[i] || properEn(i)) || inf[0] || '';
 }
 // the "other" name shown small under the main one
 export function starAlt(i) {
-  const inf = DATA.info[i] || [];
+  const inf = DATA.info[i] || moreInfo(i) || [];
   if (JA) return inf[1] && inf[0] ? inf[0] : '';
-  return PROPER[i] && inf[0] ? inf[0] : '';
+  return (PROPER[i] || properEn(i)) && inf[0] ? inf[0] : '';
 }
 export function messierName(m) {
   if (JA) return m[1] ? `${m[1]}（${m[0]}）` : m[0];
