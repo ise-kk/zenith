@@ -1425,7 +1425,7 @@ function boot() {
   requestAnimationFrame(loop);
   $('loading').dataset.done = 'true';
   setInterval(() => { if (st.live) renderData(); }, 60e3);
-  try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.ZENITH_BETA && !/claude\.(ai|site)|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => 0);
 boot();
