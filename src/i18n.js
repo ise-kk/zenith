@@ -461,7 +461,10 @@ const D = {
   seeCon: { ja: (n) => `${n}を見る`, en: (n) => `Show ${n}` },
   starFoot: { ja: '星のデータ: HYG v4.1。遠い星ほど距離の誤差が大きくなります。', en: 'Star data: HYG v4.1. Distances are less certain for far stars.' },
   // v51: what it takes to see it (objinfo needKey)
-  needH: { ja: '見るには', en: 'To see it' }, catNo: { ja: 'カタログ番号', en: 'Catalogue' },
+  needH: { ja: '見るには', en: 'To see it' },
+  photoSky: { ja: '写真の空（試作）', en: 'Photo sky (trial)' }, photoSkyS: { ja: '長い時間をかけて撮った ESO の天の川の写真を、星図とかざすの後ろに（約2.5MB）。肉眼ではこう見えません', en: 'ESO long-exposure Milky Way photo behind the map and Point (about 2.5 MB). The eye does not see it like this' },
+  photoLoading: { ja: '読み込み中…', en: 'Loading…' }, photoFail: { ja: '読み込めませんでした', en: 'Could not load' },
+  photoCredit: { ja: '写真: ESO/S. Brunier · 長い時間をかけて撮った写真（肉眼ではこう見えません）', en: 'Photo: ESO/S. Brunier · long exposure (not what the eye sees)' }, catNo: { ja: 'カタログ番号', en: 'Catalogue' },
   needPhoto: { ja: '目で見るのはむずかしく、写真によく写ります（暗い空とフィルターがあれば望遠鏡で見えることも）', en: 'Hard to see by eye, easy to photograph (a dark sky and a filter may show it in a telescope)' },
   apparentSize: { ja: '見かけの大きさ', en: 'Apparent size' }, degAbout: { ja: (d) => `約${d}°`, en: (d) => `about ${d}°` },
   pmH: { ja: '星空の中の動き', en: 'Proper motion' }, pmV: { ja: (s) => `1年に約${s}″`, en: (s) => `about ${s}″ a year` },

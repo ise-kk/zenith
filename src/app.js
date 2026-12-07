@@ -3,6 +3,7 @@ import { createAR } from './ar.js';
 import { createObjInfo } from './objinfo.js';
 import { createSearch } from './search.js';
 import { moreReady, loadMore, moreInfo } from './starmore.js';
+import { photoOn, photoAlpha, renderHome, setPhoto, photoWanted, photoState, photoSupported, whenReady } from './photosky.js';
 import { createTrains } from './trains.js';
 import { createShare } from './share.js';
 import { createTopics } from './topics.js';
@@ -189,6 +190,7 @@ function placeLabels() {
   ctx.textAlign = 'left'; LBL = LBO = null;
 }
 
+let photoCredit = false; // the photo's credit line under the map (drawn after the dome)
 function draw() {
   fitAboveCard();
   const d = new Date(st.t);
@@ -215,10 +217,13 @@ function draw() {
   const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, R);
   g.addColorStop(0, rgb(sky.top)); g.addColorStop(0.75, rgb(mix(sky.top, sky.bottom, 0.45))); g.addColorStop(1, rgb(sky.bottom));
   ctx.fillStyle = g; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
+  // photo sky (prototype): the ESO panorama under everything else; the drawn stars and Milky Way step back as it shows
+  const phA = photoOn() ? photoAlpha(sun.alt) : 0;
+  if (phA > 0) { const pc = renderHome(W, H, DPR, CX, CY, R, d, obs, phA); if (pc) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(pc, 0, 0); ctx.restore(); } photoCredit = true; } else photoCredit = false;
 
   const nightK = Math.max(0, Math.min(1, (sky.lm - 1) / 4));
   // Milky Way
-  if (nightK > 0.1) {
+  if (nightK > 0.1 && phA < 0.5) {
     const mwA = [0.025, 0.03, 0.035, 0.04, 0.045].map(a => a * nightK * Math.max(0, Math.min(1, (sky.lm - 4) / 2)));
     DATA.mw.forEach((polys, li) => {
       ctx.fillStyle = `rgba(190,200,230,${Math.max(0, mwA[li])})`;
@@ -305,6 +310,7 @@ function draw() {
     const rad = Math.min(0.45 + Math.sqrt(k) * 0.55, 4.2);
     let a = Math.min(1, 0.25 + k * 0.12);
     if (st.focusCon && CON[s[4]] && CON[s[4]].id !== st.focusCon) a *= 0.45;
+    a *= s[2] < 3 ? 1 - phA * 0.35 : 1 - phA; // the photo has its own stars; the bright ones keep their dot so they still stand out
     const c = STAR_RGB[i];
     if (rad > 1.8) {
       const gg = ctx.createRadialGradient(x, y, 0, x, y, rad * 3.2);
@@ -465,6 +471,7 @@ function draw() {
   ctx.fillStyle = 'rgba(150,165,200,.55)'; ctx.font = `${fs(10)}px "JetBrains Mono", monospace`;
   for (const [k, az] of [['NE', 45], ['SE', 135], ['SW', 225], ['NW', 315]]) { const [x, y] = edge(az, 14); ctx.fillText(k, x, y); }
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  if (photoCredit) { ctx.fillStyle = 'rgba(200,208,224,.6)'; ctx.font = `${fs(10)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t('photoCredit'), CX, CY + R + 32); ctx.textAlign = 'left'; }
 
   hits = [...satHits, ...planetHits, ...(moonHit ? [moonHit] : [])];
   drawHover();
@@ -1401,6 +1408,13 @@ const motionRow = $('more-motion');
 function renderMotion() { $('more-motion-v').textContent = t(store.get('hero.motion', true) ? 'heroOn' : 'heroOff'); }
 motionRow.addEventListener('click', () => { store.set('hero.motion', !store.get('hero.motion', true)); renderMotion(); });
 renderMotion();
+// photo sky (prototype): only where WebGL2 works; the photo is fetched when it is turned on
+function renderPhoto() { const s = photoState(); $('more-photo-v').textContent = t(s === 'loading' ? 'photoLoading' : s === 'failed' ? 'photoFail' : s === 'on' ? 'heroOn' : 'heroOff'); }
+if (photoSupported()) {
+  $('more-photo-li').hidden = false;
+  $('more-photo').addEventListener('click', () => { setPhoto(!photoWanted(), renderPhoto); renderPhoto(); });
+  whenReady(renderPhoto); renderPhoto();
+}
 initViewing({ $, store, t }); // v48 観望会モード
 function boot() {
   resize();
