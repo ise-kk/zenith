@@ -146,6 +146,34 @@ function skyState(sunAlt, d) {
   if (st.sky === 'city' && sunAlt < -6) bottom = mix(bottom, [46, 36, 30], 0.6);
   return { lm, top, bottom, label };
 }
+// v56: the sky gets brighter toward the horizon the way the real one does: the light path through the air grows
+// roughly as 1/sin(altitude), so the glow gathers in the lowest 10–20° (city light, suburb, airglow at a dark site).
+// In twilight the side the Sun is on stays brighter and warmer. Moonlight lifts the whole sky a little.
+const DOME_ALTS = [90, 60, 42, 30, 21, 14, 9, 5, 2.5, 0];
+const GLOW_NIGHT = { city: [[66, 52, 44], 1], suburb: [[36, 37, 52], 0.9], dark: [[14, 17, 30], 0.8] };
+function horizonWeight(alt) { const x = 1 / Math.sin(Math.max(alt, 1.5) * D2R); return Math.min(1, Math.pow((x - 1) / 37.2, 0.42)); }
+function paintDome(sun, sky, d) {
+  let top = sky.top, glow = sky.bottom, gk = 1;
+  if (sun.alt < -12) { // night: glow from the sky setting, blended in through astronomical twilight
+    const [c, k] = GLOW_NIGHT[st.sky] || GLOW_NIGHT.suburb, t = Math.min(1, (-12 - sun.alt) / 6);
+    glow = mix(glow, c, t); gk = 1 + (k - 1) * t;
+    const mp = SKIES[st.sky].moon ? moonPenalty(d) / SKIES[st.sky].moon : 0; // 0..1: how much the Moon brightens the sky now
+    if (mp > 0) { top = mix(top, [14, 22, 40], 0.55 * mp * t); glow = mix(glow, [30, 40, 62], 0.35 * mp * t); }
+  }
+  const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, R);
+  for (const alt of DOME_ALTS) g.addColorStop(Math.min(1, Math.tan((90 - alt) * D2R / 2)), rgb(mix(top, glow, gk * horizonWeight(alt))));
+  ctx.fillStyle = g; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
+  // twilight and day: the Sun's side of the horizon
+  if (sun.alt > -18) {
+    const k = Math.pow(Math.min(1, (sun.alt + 18) / 18), 1.6);
+    const col = sun.alt > 0 ? [235, 225, 205] : sun.alt > -6 ? mix([235, 140, 90], [200, 120, 95], -sun.alt / 6) : sun.alt > -12 ? mix([200, 120, 95], [80, 62, 92], (-sun.alt - 6) / 6) : [36, 36, 62];
+    const a = (sun.alt > 0 ? 0.28 : 0.5) * k;
+    const [sx, sy] = proj(Math.max(-4, Math.min(sun.alt, 25)), sun.az);
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 1.25);
+    sg.addColorStop(0, rgb(col, a)); sg.addColorStop(0.35, rgb(col, a * 0.45)); sg.addColorStop(1, rgb(col, 0));
+    ctx.fillStyle = sg; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
+  }
+}
 function mix(a, b, k) { return a.map((v, i) => v + (b[i] - v) * k); }
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
@@ -221,9 +249,7 @@ function draw() {
   // dome
   ctx.save();
   ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
-  const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, R);
-  g.addColorStop(0, rgb(sky.top)); g.addColorStop(0.75, rgb(mix(sky.top, sky.bottom, 0.45))); g.addColorStop(1, rgb(sky.bottom));
-  ctx.fillStyle = g; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
+  paintDome(sun, sky, d);
   // photo sky (prototype): the ESO panorama under everything else; the drawn stars and Milky Way step back as it shows
   // photo sky (trial): Point only — on the small home disc the photo's stars were tiny next to the drawn ones (12/08)
   const phA = 0;
@@ -648,7 +674,7 @@ async function computeNight() {
     }
     if (best) {
       const m = A.Illumination(p.body, best.t).mag;
-      if (m < 2.5) ev.push({ t: best.t, kind: 'planet', title: t('planetHigh', planetName(p)), sub: t('planetHighSub', dir8(best.az), best.alt.toFixed(0), mag(m)) });
+      if (m < 2.5) ev.push({ t: best.t, kind: 'planet', planet: p, mag: m, title: t('planetHigh', planetName(p)), sub: t('planetHighSub', dir8(best.az), best.alt.toFixed(0), mag(m)) });
     }
   }
   st.events = ev;
@@ -719,6 +745,14 @@ function renderTonight() {
     const n = st.nextStation;
     const nextTxt = n ? t('headNext', md(new Date(n.start.t)), hm(new Date(n.start.t)), esc(fShort(S.FEATURED[n.sat.id])), dir(n.start.az), n.max.alt.toFixed(0), mag(n.mag)) : '';
     head = t('headNone') + (nextTxt ? '<br><span class="head-sub">' + nextTxt + '</span>' : '');
+    // v56: with no station tonight, lead with what is there to see (that night's event, else the planets) and keep
+    // the station news as the gold line below — the biggest text should not be a "nothing tonight"
+    if (isTonight) {
+      const c = calForNight(nightKey(w.sunset.getTime())).find(e => e.kind !== 'phase' && !e.after);
+      const pl = st.events.filter(e => e.kind === 'planet').sort((a, b) => a.mag - b.mag).slice(0, 3).map(e => planetName(e.planet));
+      const lead = c ? calTitle(c) : pl.length ? t('headPlanets', pl.join(JA ? '・<wbr>' : pl.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ', and $1')) : '';
+      if (lead) head = lead + '<br><span class="head-sub">' + t('headNoneSub') + (nextTxt ? (JA ? '' : ' ') + nextTxt : '') + '</span>';
+    }
   }
   // other nights (v34): lead with that night's calendar event or brightest sight instead of station passes
   const calTonight = calForNight(nightKey(w.sunset.getTime()));
@@ -1286,8 +1320,9 @@ let page = PHONE.matches ? (HASH[pane] === location.hash ? pane : 'sky') : pane;
 function showPage(p, fromUser) {
   if (p !== 'sky') { if (p !== pane) sheetBody.scrollTop = 0; pane = p; }
   if (!PHONE.matches && p === 'sky') p = pane;
-  page = p;
+  const prevPage = page; page = p;
   $('pane-hl').hidden = pane !== 'hl'; $('pane-more').hidden = pane !== 'more';
+  if (page !== 'sky' && (fromUser || prevPage !== page)) { const el = $('pane-' + pane); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); } // v56: the page rises in
   sheet.classList.toggle('open', PHONE.matches && page !== 'sky');
   document.querySelectorAll('#tabs [data-page]').forEach(b => { if (b.dataset.page === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.pane-seg [data-page]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.page === pane)));
