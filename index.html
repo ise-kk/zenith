@@ -33,6 +33,8 @@
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-500.woff2) format("woff2")}
 </style>
 <style>
+/* v54: a little more room under the top edge on touch screens (text right under the status bar looked soft) */
+@media (pointer:coarse){:root{--tg:10px}}
 :root{
   color-scheme: dark;
   --night:#04060b;
@@ -291,11 +293,11 @@ textarea{width:100%;box-sizing:border-box;height:140px;background:var(--night);b
 #ar .ar-top{gap:6px}#ar-where{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #ar-ph{position:absolute;inset:0;z-index:5;background:#000;touch-action:none}
 #ph-cv{position:absolute;inset:0;display:block}
-.ph-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 14px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))}
+.ph-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 12px) 14px 14px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))}
 .ph-top .chip{height:38px;padding:0 14px;background:rgba(6,9,16,.7)}
 #ph-time{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(6,9,16,.6);color:var(--ink);font-size:12px;margin:0 auto}
-#ph-dt{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);z-index:3;height:38px;border-radius:10px;border:1px solid var(--line-hi);background:#0b0f19;color:var(--ink);padding:0 10px;font-size:15px}
-#ph-note{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);padding:7px 14px;border-radius:14px;background:rgba(6,9,16,.85);font-size:12.5px;color:var(--ink);white-space:nowrap}
+#ph-dt{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 58px);left:50%;transform:translateX(-50%);z-index:3;height:38px;border-radius:10px;border:1px solid var(--line-hi);background:#0b0f19;color:var(--ink);padding:0 10px;font-size:15px}
+#ph-note{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 62px);padding:7px 14px;border-radius:14px;background:rgba(6,9,16,.85);font-size:12.5px;color:var(--ink);white-space:nowrap}
 #ph-panel .cb-row button:empty{display:none}
 .ph-priv{font-size:11px!important;color:var(--muted)!important;margin:10px 0 0!important}
 #ph-list{max-height:24vh;overflow:auto;margin:-4px 0 6px;display:flex;flex-direction:column}
@@ -313,8 +315,8 @@ textarea{width:100%;box-sizing:border-box;height:140px;background:var(--night);b
 #ph-done button{height:30px;padding:0 12px;border-radius:15px;color:var(--gold);font-size:12.5px}
 #ar.photo .ar-top,#ar.photo .ar-bar,#ar.photo .ar-reticle,#ar.photo #ar-aim,#ar.photo #ar-guide,#ar.photo #ar-zoom,#ar.photo #ar-hint,#ar.photo #ar-acc,#ar.photo #ar-cal,#ar.photo #ar-fov{display:none}
 #ar.hand .ar-bar,#ar.hand #ar-zoom,#ar.hand #ar-guide{display:none}
-#ar-fov{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);font-size:12px;background:rgba(6,9,16,.75);padding:6px 12px;border-radius:14px;color:var(--ink);white-space:nowrap}
-.ar-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0}
+#ar-fov{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 62px);transform:translateX(-50%);font-size:12px;background:rgba(6,9,16,.75);padding:6px 12px;border-radius:14px;color:var(--ink);white-space:nowrap}
+.ar-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 12px) 14px 0}
 .ar-top .chip{height:38px;padding:0 14px;background:rgba(6,9,16,.7)}
 #ar-where{font-size:12px;color:var(--muted);background:rgba(6,9,16,.6);padding:6px 10px;border-radius:14px}
 .ar-reticle{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:1.5px solid rgba(242,196,109,.85);border-radius:50%;pointer-events:none}
@@ -338,8 +340,8 @@ textarea{width:100%;box-sizing:border-box;height:140px;background:var(--night);b
 #ar.gaze:not(.peek) #ar-dots{opacity:0;pointer-events:none}
 #ar.hand #ar-dots,#ar.photo #ar-dots,#ar.sat-open #ar-dots{display:none}
 @media (orientation:landscape) and (max-height:600px){#ar-dots{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}#ar.cam #ar-acc{bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}}
-#ar-hint,#ar-acc{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 62px);text-align:center;font-size:calc(13px*var(--tb,1));color:var(--ink);background:rgba(6,9,16,.75);border-radius:12px;padding:10px 12px}
-#ar-cal{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 62px);text-align:center;font-size:13px;color:var(--night);background:var(--gold);border-radius:12px;padding:10px 12px}
+#ar-hint,#ar-acc{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 62px);text-align:center;font-size:calc(13px*var(--tb,1));color:var(--ink);background:rgba(6,9,16,.75);border-radius:12px;padding:10px 12px}
+#ar-cal{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + var(--tg,0px) + 62px);text-align:center;font-size:13px;color:var(--night);background:var(--gold);border-radius:12px;padding:10px 12px}
 #ar-acc{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 140px);color:var(--gold)}
 .ar-veil{position:absolute;inset:0;pointer-events:none;background:#ff1a00;mix-blend-mode:multiply;opacity:0;transition:opacity .3s}
 #ar.red .ar-veil{opacity:1}
@@ -369,9 +371,9 @@ textarea{width:100%;box-sizing:border-box;height:140px;background:var(--night);b
 #ocard{position:absolute;left:18px;top:64px;bottom:16px;width:340px;border-radius:14px;padding:20px 20px 18px;z-index:4}
 #ar-sat{position:absolute;z-index:6;left:0;right:0;bottom:0;max-height:40vh;max-height:40dvh;border-bottom:0;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 #ar.sat-open #ar-aim,#ar.sat-open #ar-guide{display:none}
-@media (orientation:landscape) and (max-height:600px){#ar-sat{left:auto;top:0;width:min(340px,45vw);max-height:none;border-radius:0;border-width:0 0 0 1px;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}}
+@media (orientation:landscape) and (max-height:600px){#ar-sat{left:auto;top:0;width:min(340px,45vw);max-height:none;border-radius:0;border-width:0 0 0 1px;padding-top:calc(14px + env(safe-area-inset-top,0px) + var(--tg,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}}
 .chip.icon{width:32px;padding:0;display:inline-grid;place-items:center}
-#find{position:fixed;inset:0;z-index:90;background:rgba(2,4,9,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px}
+#find{position:fixed;inset:0;z-index:90;background:rgba(2,4,9,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px) + var(--tg,0px)) 12px 12px}
 .find-panel{width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column;background:rgba(8,11,19,.97);border:1px solid var(--line-hi);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .find-box{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);color:var(--muted)}
 #find-q{flex:1;min-width:0;height:36px;background:transparent;border:0;color:var(--ink);font-size:16px;outline:none}
@@ -501,7 +503,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
 .tr-next{min-width:96px;height:40px}
 /* v47 text size: sizes written as calc(Npx*var(--tb,1)) follow その他 → 文字の大きさ (src/textsize.js says which groups). Header, tabs, buttons and big titles stay fixed. */
 .more-ver{color:var(--faint);font-size:11px;margin:16px 0 0}
-#loc-pop{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:calc(54px + env(safe-area-inset-top,0px)) 12px 12px;box-sizing:border-box}
+#loc-pop{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:calc(54px + env(safe-area-inset-top,0px) + var(--tg,0px)) 12px 12px;box-sizing:border-box}
 #loc-pop[hidden]{display:none}
 .lp{width:100%;max-width:420px;box-sizing:border-box;max-height:100%;overflow:auto;background:rgba(10,13,22,.98);border:1px solid var(--line-hi);border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .lp h4{font-size:11.5px;color:var(--muted);letter-spacing:.12em;font-weight:500;margin:2px 2px 8px}
@@ -518,7 +520,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
      Tonight's details open as a full-screen page from the "next" bar and close back to the sky. */
   html,body{height:100%;overflow:hidden}
   .app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
-  header{flex:none;flex-wrap:nowrap;position:relative;z-index:5;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;gap:6px 8px;align-items:center}
+  header{flex:none;flex-wrap:nowrap;position:relative;z-index:5;padding:calc(8px + env(safe-area-inset-top,0px) + var(--tg,0px)) 12px 8px;gap:6px 8px;align-items:center}
   .brand{margin-right:0;flex:none}
   .clock{flex:none}
   .brand b{font-size:11.5px}
@@ -557,7 +559,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
   #scrub{flex:none;width:100%;height:38px}
   aside{position:fixed;left:0;right:0;top:0;bottom:var(--tabh);z-index:40;display:flex;flex-direction:column;overflow:hidden;border:0;background:var(--night);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s linear .15s}
   aside.open{opacity:1;visibility:visible;transition:opacity .15s,visibility 0s}
-  .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 24px;gap:20px}
+  .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px) + var(--tg,0px)) 18px 24px;gap:20px}
   .pane{gap:20px}
   .legend{display:none}
   #card,#ocard{position:fixed;left:0;right:0;bottom:var(--tabh);top:auto;width:auto;max-height:58vh;border-radius:18px 18px 0 0;padding-bottom:18px;z-index:20}
@@ -577,7 +579,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
   /* phone on its side: sky on the left, information on the right like the PC layout */
   html,body{height:100%;overflow:hidden}
   .app{height:100vh;height:100dvh;grid-template-columns:minmax(0,1fr) min(340px,42vw);grid-template-rows:auto minmax(0,1fr) auto;padding-left:env(safe-area-inset-left,0px);box-sizing:border-box}
-  header{grid-column:2;grid-row:1;flex-wrap:wrap;padding:calc(6px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px 14px;gap:6px 8px;border-left:1px solid var(--line)}
+  header{grid-column:2;grid-row:1;flex-wrap:wrap;padding:calc(6px + env(safe-area-inset-top,0px) + var(--tg,0px)) calc(12px + env(safe-area-inset-right,0px)) 8px 14px;gap:6px 8px;border-left:1px solid var(--line)}
   .stage{grid-column:1;grid-row:1/3}
   .timebar{grid-column:1;grid-row:3}
   .brand span{display:none}
@@ -599,7 +601,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
   .stage-tools{right:10px;top:6px}
   #headline{font-size:17px;line-height:1.5}
   /* constellation card takes over the right column instead of covering the sky */
-  #card,#ocard{position:fixed;left:auto;right:0;top:0;bottom:0;width:min(340px,42vw);box-sizing:border-box;border-radius:0;border-width:0 0 0 1px;background:rgba(7,10,17,.97);padding:calc(14px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) 16px;z-index:20}
+  #card,#ocard{position:fixed;left:auto;right:0;top:0;bottom:0;width:min(340px,42vw);box-sizing:border-box;border-radius:0;border-width:0 0 0 1px;background:rgba(7,10,17,.97);padding:calc(14px + env(safe-area-inset-top,0px) + var(--tg,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) 16px;z-index:20}
   #card h2{font-size:26px}
 }
 .langsel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}

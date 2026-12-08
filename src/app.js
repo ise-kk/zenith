@@ -89,7 +89,7 @@ let RB = 0, CYB = 0, heroClip = 0, popExtra = 0, popOn = false; // popExtra: v48
 function resize() {
   const box = cv.getBoundingClientRect(); // the canvas may leave room for the tool row below it (phones)
   if (!box.width || !box.height) return;
-  DPR = Math.min(devicePixelRatio || 1, 2);
+  DPR = Math.min(devicePixelRatio || 1, 3); // v54: iPhones are 3x; capped at 2 the map was stretched 1.5x and its labels looked soft
   W = box.width; H = box.height;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   const Hl = H - popExtra; // the layout always uses the normal box, so growing the canvas never moves the sky

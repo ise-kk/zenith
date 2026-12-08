@@ -100,7 +100,7 @@ export function createAR(deps) {
   function calNeeded(on) { const el = $('ar-cal'); if (el) el.hidden = !on; }
 
   function resize() {
-    DPR = Math.min(devicePixelRatio || 1, 2);
+    DPR = Math.min(devicePixelRatio || 1, 3); // v54: iPhones are 3x; capped at 2 the map was stretched 1.5x and its labels looked soft
     W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   }
@@ -468,7 +468,7 @@ export function createAR(deps) {
     // guide to the next space-station pass
     if (gaze) $('ar-guide').hidden = true; else guide(d, P, f, cx, cy);
     if (aligning) drawAlign(d, obs, P);
-    if (photoCreditOn && !gaze) { ctx.fillStyle = 'rgba(200,208,224,.6)'; ctx.font = `${fs(10)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t('photoCredit'), W / 2, 74); ctx.textAlign = 'left'; }
+    if (photoCreditOn && !gaze) { ctx.fillStyle = 'rgba(200,208,224,.6)'; ctx.font = `${fs(10)}px "Zen Kaku Gothic New", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t('photoCredit'), W / 2, $('ar-where').getBoundingClientRect().bottom + 24); /* just under the top bar (follows the notch and the v54 gap) */ ctx.textAlign = 'left'; }
 
     // reticle readout
     const where = t('arWhere', dir(look.az), Math.round(look.az), Math.round(look.alt));
