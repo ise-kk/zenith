@@ -97,6 +97,13 @@ function resize() {
   R = R0; CX = W / 2; CY = CY0; RB = R; CYB = CY;
 }
 addEventListener('resize', () => { resize(); });
+// v55: iOS can leave the page scrolled up after the keyboard closes (search, place inputs), so the whole
+// screen sits higher and a black strip shows at the bottom. The page itself never scrolls, so put it back.
+function unshift() { if (scrollY || document.documentElement.scrollTop || document.body.scrollTop) { scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; dispatchEvent(new Event('resize')); } }
+document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { setTimeout(unshift, 60); setTimeout(unshift, 400); } });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) unshift(); });
+addEventListener('scroll', () => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) unshift(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) unshift(); });
 // the stage can change size without a window resize (rotation settling, grid changes): watch it directly
 if ('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(cv.parentElement);
 addEventListener('orientationchange', () => setTimeout(resize, 300));

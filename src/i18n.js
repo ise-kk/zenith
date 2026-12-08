@@ -433,7 +433,7 @@ const D = {
   arGuideTo: { ja: (n) => `${n}の方向を案内します`, en: (n) => `Guiding you to ${n}` },
   belowTag: { ja: '（地平線の下）', en: ' (below horizon)' },
   // search
-  findPh: { ja: '星・星座・惑星・衛星の名前', en: 'Stars, constellations, planets, satellites' },
+  findPh: { ja: '星・星座・惑星・衛星をさがす', en: 'Stars, constellations, planets, satellites' },
   kinds: { ja: '種類', en: 'Kinds' },
   catNow: { ja: 'いま見える', en: 'Up now' }, catPlanet: { ja: '惑星・月', en: 'Planets & Moon' }, catCon: { ja: '星座', en: 'Constellations' }, catStar: { ja: '明るい星', en: 'Bright stars' }, catSat: { ja: '人工衛星', en: 'Satellites' }, catDeep: { ja: '星雲・星団', en: 'Deep sky' }, catShower: { ja: '流星群', en: 'Meteor showers' },
   didYouMean: { ja: 'もしかして', en: 'Did you mean' }, upNow: { ja: 'いま空にある', en: 'In the sky now' }, recent: { ja: '最近さがしたもの', en: 'Recent' },
