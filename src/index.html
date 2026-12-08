@@ -121,6 +121,8 @@ aside{grid-row:2/4;grid-column:2;border-left:1px solid var(--line);overflow:auto
 .stage{overflow:hidden}
 .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
 #headline{font-family:var(--display);font-weight:700;font-size:25px;line-height:1.5;margin:6px 0 0;text-wrap:balance}
+:lang(ja) #headline{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+#headline .head-sub{text-wrap:pretty}
 #night-date{color:var(--muted);font-size:12px}
 .head-sub{font-family:var(--ui);font-weight:500;font-size:calc(15px*var(--tb,1));color:var(--gold);line-height:1.7;display:inline-block;margin-top:6px}
 #faint-note{margin:8px 0 0;font-size:calc(11.5px*var(--tb,1));color:var(--faint)}
@@ -587,6 +589,17 @@ details[open]>.more-row i{transform:rotate(90deg)}
 .k-train .tt{color:var(--sat)}
 .k-train button::before{background:var(--sat);border-color:var(--sat);box-shadow:0 0 0 2px rgba(223,233,255,.2)}
 #share-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:95;background:rgba(8,11,19,.95);border:1px solid var(--line-hi);border-radius:18px;padding:8px 16px;font-size:13px;color:var(--ink);pointer-events:none}
+/* v56: motion — short, eased, and only where it explains what happened (a sheet came up, a page changed). Off with reduced motion. */
+@keyframes zRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes zSheet{from{opacity:.4;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes zFade{from{opacity:0}to{opacity:1}}
+.pane.enter{animation:zRise .34s cubic-bezier(.2,.8,.2,1)}
+#ocard:not([hidden]),#card:not([hidden]){animation:zSheet .34s cubic-bezier(.2,.8,.2,1)}
+#find:not([hidden]),#loc-pop:not([hidden]){animation:zFade .18s ease-out}
+#find:not([hidden]) .find-box,#loc-pop:not([hidden]) .lp{animation:zRise .26s cubic-bezier(.2,.8,.2,1)}
+.chip,#tabs button,.ar-bar button,.more-row,.ev>button,#find-list button,.others-btn,.lp-chips button,.lp-skies button{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s}
+@media (hover:none){.chip:active,#tabs button:active,.ar-bar button:active,.lp-chips button:active,.lp-skies button:active{transform:scale(.94);transition-duration:.06s}
+.more-row:active,.ev>button:active,#find-list button:active,.others-btn:active{opacity:.6;transition-duration:.06s}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
