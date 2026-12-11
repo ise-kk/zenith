@@ -622,6 +622,47 @@ details[open]>.more-row i{transform:rotate(90deg)}
 .chip,#tabs button,.ar-bar button,.more-row,.ev>button,#find-list button,.others-btn,.lp-chips button,.lp-skies button{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s}
 @media (hover:none){.chip:active,#tabs button:active,.ar-bar button:active,.lp-chips button:active,.lp-skies button:active{transform:scale(.94);transition-duration:.06s}
 .more-row:active,.ev>button:active,#find-list button:active,.others-btn:active{opacity:.6;transition-duration:.06s}}
+/* v57: weather (JMA), planner, object photos */
+.wx{margin-left:auto;margin-right:8px;display:inline-flex;align-items:center;gap:5px;font-family:var(--ui);font-size:calc(13px*var(--tb,1));color:var(--muted);letter-spacing:0;text-transform:none;padding:4px 6px;border-radius:8px}
+.wx[hidden]{display:none}
+.wxpop{margin:-4px 0 10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:calc(13px*var(--tb,1));line-height:1.7;color:var(--ink)}
+.wxpop a{display:block;color:var(--faint);font-size:calc(11px*var(--tb,1));text-decoration:none}
+.plan-seg{display:flex;gap:6px;margin:2px 0 14px;flex-wrap:wrap}
+.plan-seg button{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line-hi);font-size:calc(12.5px*var(--tb,1));color:var(--muted);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-seg button[aria-pressed=true]{color:#0a0d14;background:var(--gold);border-color:var(--gold)}
+.plan-note{font-size:calc(13px*var(--tb,1));color:var(--muted);line-height:1.7;margin:0 0 12px}
+.plan-note b{color:var(--ink);font-weight:500}
+.plan-note.small{font-size:calc(11.5px*var(--tb,1));color:var(--faint);margin-top:10px}
+.pl{list-style:none;margin:0;padding:0}
+.pl li{border-bottom:1px solid var(--line)}
+.pl li button{display:grid;grid-template-columns:68px 1fr 58px;align-items:center;gap:10px;width:100%;padding:7px 0;text-align:left}
+.pl li.sel button{background:rgba(232,192,120,.07)}
+.pl li.open button{background:rgba(255,255,255,.05)}
+.pl .d{color:var(--ink);font-family:var(--mono);font-size:calc(12px*var(--tb,1))}
+.pl .r{color:var(--muted);text-align:right;font-family:var(--mono);font-size:calc(11.5px*var(--tb,1))}
+.pl .mt{color:var(--ink);font-size:calc(12.5px*var(--tb,1))}
+.pl .mt b{color:var(--gold);font-weight:500;margin-left:6px}
+.moonl li button{grid-template-columns:68px 1fr}
+.bar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar i.dk,.lg-dk{background:rgba(170,190,230,.22)}
+.bar i.mf,.lg-mf{background:var(--gold)}
+.axis{display:grid;grid-template-columns:68px 1fr 58px;gap:10px;font-family:var(--mono);font-size:10px;color:var(--faint);margin:0 0 4px}
+.axis>span:nth-child(2){display:flex;justify-content:space-between}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;font-size:calc(11px*var(--tb,1));color:var(--faint);margin:10px 0 0}
+.legend2 i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.pdet{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line-hi);font-size:calc(13px*var(--tb,1));line-height:1.85}
+.pdet h4{margin:0 0 4px;font-family:var(--display);font-size:17px;font-weight:500}
+.pdet .k{color:var(--muted);display:inline-block;min-width:5.5em}
+.pdet .wxi{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--muted)}
+.pdet .wxsrc{color:var(--faint);font-size:calc(10.5px*var(--tb,1));margin-left:8px}
+.pdet .go{display:block;margin-top:6px;color:var(--gold);font-size:calc(12.5px*var(--tb,1));padding:4px 0}
+.oc-photo{margin:0;display:flex;flex-direction:column;gap:6px}
+.oc-photo[hidden]{display:none}
+.oc-photo img{width:100%;max-height:40vh;object-fit:contain;border-radius:10px;background:#000;display:block}
+.oc-photo figcaption{font-size:calc(11.5px*var(--tb,1));color:var(--muted);line-height:1.6}
+.oc-photo figcaption small{display:block;color:var(--faint);font-size:calc(10.5px*var(--tb,1))}
+.oc-photo figcaption a{color:var(--faint)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <style>body{margin:0}</style>
@@ -686,6 +727,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
     <h2 class="oc-name"></h2>
     <div class="oc-sub num"></div>
     <p class="oc-now"></p>
+    <figure class="oc-photo" hidden><img alt="" decoding="async"><figcaption></figcaption></figure>
     <div class="oc-topic" hidden></div>
     <p class="oc-lead"></p>
     <p class="oc-more" hidden></p>
@@ -707,7 +749,8 @@ details[open]>.more-row i{transform:rotate(90deg)}
       <button type="button" class="back-tonight" id="back-tonight" data-t="backTonight" hidden>今夜に戻る</button>
     </section>
     <details class="flow" id="flow" open>
-      <summary class="flow-h"><span class="sec-h" id="flow-h">今夜の流れ</span><span id="calc" hidden></span><i aria-hidden="true">›</i></summary>
+      <summary class="flow-h"><span class="sec-h" id="flow-h">今夜の流れ</span><span id="calc" hidden></span><span id="wx" class="wx" role="button" tabindex="0" hidden></span><i aria-hidden="true">›</i></summary>
+      <div id="wx-pop" class="wxpop" hidden></div>
       <ol id="tonight" class="evlist"></ol>
       <p id="picks-none" class="muted-note" hidden></p>
       <button type="button" id="others-btn" class="others-btn" aria-controls="others" hidden></button>
@@ -720,6 +763,10 @@ details[open]>.more-row i{transform:rotate(90deg)}
       <ul id="upcoming"></ul>
       <div id="eclipses"></div>
       </div>
+    </details>
+    <details class="flow" id="plan">
+      <summary class="flow-h"><span class="sec-h" data-t="planH">観測と撮影の計画</span><i aria-hidden="true">›</i></summary>
+      <div id="plan-body"></div>
     </details>
     <a class="solink" hidden href="https://ise-kk.github.io/sol-atlas/" target="_blank" rel="noopener"><b>Sol Atlas</b><span data-t="solLink">惑星を3Dで、いまの配置で見る</span><i>→</i></a>
     </div>
@@ -832,6 +879,7 @@ details[open]>.more-row i{transform:rotate(90deg)}
     <h2 class="oc-name"></h2>
     <div class="oc-sub num"></div>
     <p class="oc-now"></p>
+    <figure class="oc-photo" hidden><img alt="" decoding="async"><figcaption></figcaption></figure>
     <div class="oc-topic" hidden></div>
     <p class="oc-lead"></p>
     <p class="oc-more" hidden></p>

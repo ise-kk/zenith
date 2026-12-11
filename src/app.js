@@ -14,6 +14,8 @@ import { createHero } from './hero.js';
 import { fs, setTextStep, textStep, STEP_KEYS } from './textsize.js';
 import { initViewing } from './viewing.js'; // v48 観望会モード (removable: see the file)
 import { createTour } from './tour.js';
+import { areaFor, fetchForecast, tonightFrom, iconSvg } from './jma.js'; // v57
+import { createPlan } from './plan.js'; // v57
 import { conName, starLabel, starName, starAlt, messierShort, planetName, showerShort, mtype, MESSIER_EN } from './names.js';
 const MESSIER_EN_OF = (m) => MESSIER_EN[m[0]] || '';
 const { A } = S;
@@ -807,6 +809,7 @@ function renderTonight() {
   $('picks-none').hidden = !!shown || st.computing;
   $('picks-none').textContent = t('picksNone');
   $('flow-h').textContent = t(isTonight ? 'flowH' : 'flowHNight');
+  renderWx(isTonight);
   $('back-tonight').hidden = isTonight;
   document.querySelectorAll('#tonight [data-pass], #others [data-pass]').forEach(b => b.addEventListener('click', () => {
     // v37: a satellite first shows what it is; its card has "この通過を見る" to jump to the pass
@@ -914,6 +917,50 @@ function goNight(ms) {
   // v37: go back up only when the night's list is open (to show it); otherwise stay where the tap was
   if ($('flow').open) sheetBody.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// ---------- v57: tonight's weather (JMA's forecast, as it is) ----------
+let wxData = null, wxKey = '', wxOpen = false;
+function wxFor(dayMs) { // JMA's weather for the evening of `dayMs` (tonight or tomorrow only), or null
+  const area = areaFor(st.place.lat, st.place.lon);
+  if (!wxData || !area || wxData.area !== area.code) return null;
+  const k = dayKey(dayMs), k2 = dayKey(localAt(dayMs, 12).getTime() + DAYMS);
+  return tonightFrom(wxData.data, area, k, k2);
+}
+async function loadWx() {
+  const area = areaFor(st.place.lat, st.place.lon);
+  if (!area) { wxData = null; return; }
+  const key = area.code + '|' + Math.floor(Date.now() / (30 * 60e3));
+  if (key === wxKey) return; wxKey = key;
+  try { const data = await fetchForecast(area.file); wxData = { area: area.code, data }; } catch (e) { wxData = null; }
+  renderWx(true); plan.render();
+}
+function renderWx(isTonight) {
+  const el = $('wx'), pop = $('wx-pop');
+  const eve = liveWin().sunset.getTime();
+  const w = isTonight ? wxFor(eve) : null;
+  if (isTonight && !wxData) loadWx();
+  if (!w || (w.p18 == null && w.p00 == null && !w.text)) { el.hidden = true; pop.hidden = true; return; }
+  const pv = w.p18 != null ? w.p18 : w.p00;
+  el.innerHTML = iconSvg(w.code, 18) + (pv != null ? `<span>${esc(pv)}%</span>` : '');
+  el.setAttribute('aria-label', t('wxAria')); el.hidden = false;
+  const area = areaFor(st.place.lat, st.place.lon);
+  pop.innerHTML = `${esc(w.text)}<br>${esc(t('wxPops', w.p18 != null ? w.p18 + '%' : '—', w.p00))}<a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(t('wxFrom', w.area))} ›</a>`;
+  pop.hidden = !wxOpen;
+}
+{ const toggle = (e) => { e.preventDefault(); e.stopPropagation(); wxOpen = !wxOpen; $('wx-pop').hidden = !wxOpen; };
+  $('wx').addEventListener('click', toggle); $('wx').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); }); }
+
+// ---------- v57: observing & photo planner ----------
+const plan = createPlan({
+  S, A, st, esc, hm, dir, dayKey, localAt, TZ, dayLabel: (d) => md(d),
+  goTime: (ms) => { st.focusPass = null; if (nightKey(ms) === nightKey(liveWin().sunset.getTime())) { st.live = false; setTime(ms, 0); } else setTime(ms, 0, true); sheetTo('peek'); },
+  objPos: (o, d) => OI.posOf(o, d), objName: (o) => OI.nameOf(o),
+  weatherFor: (day) => { const k = dayKey(day.getTime()), now = nightKey(Date.now()); const tom = dayKey(localAt(Date.now() - (localHour(new Date()) < 12 ? DAYMS : 0), 12).getTime() + DAYMS); return k === now || k === tom ? wxFor(day.getTime()) : null; },
+  iconSvg,
+  pickOther: () => finder.open((o) => planFor(o)),
+});
+$('plan').addEventListener('toggle', () => plan.setOpen($('plan').open));
+function planFor(o) { closeObj(); $('plan').open = true; plan.target(o); showPage('hl'); requestAnimationFrame(() => $('plan').scrollIntoView({ block: 'start', behavior: 'smooth' })); }
 let calKey = '', calRun = 0;
 async function renderShowers() { // (kept name) builds the sky calendar
   const now = new Date();
@@ -1224,7 +1271,7 @@ const TP = createTopics({ S, A });
 const OI = createObjInfo({ st, S, A, DATA, dir, mag, esc, hm, md, lightYearText, fmtLy, TR, TP, skyLm: () => SKIES[st.sky].lm });
 st.sel = null;
 const ocard = $('ocard');
-const ocHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: (p) => { st.focusPass = p; closeObjCard(); setTime(p.start.t - 30e3, 10); } };
+const ocHandlers = { con: (id) => { closeObj(); focusCon(id); }, pass: (p) => { st.focusPass = p; closeObjCard(); setTime(p.start.t - 30e3, 10); }, plan: (o) => planFor(o) };
 function openObj(o) {
   if (o.kind === 'star' && !DATA.info[o.i] && !moreReady()) { loadMore().then(() => openObj(o)).catch(() => { }); return; } // v52: its catalogue data first
   TP.opened(o);
