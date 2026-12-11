@@ -342,7 +342,7 @@ export function createObjInfo(deps) {
         img.onerror = () => { fig.hidden = true; };
         // v58: no "not what the eye sees" line (user decision 12/11): who took it, its field, and the credit
         fig.querySelector('figcaption').innerHTML = `<small>${esc(t('photoBy', photoBy(p)))}${p.fov ? ' · ' + esc(t('photoFov', Math.round(p.fov[0]), Math.round(p.fov[1]))) : ''}</small>`
-          + `<small>${esc(t('phCredit'))}: <a href="${photoPage(p)}" target="_blank" rel="noopener">${esc(p.credit)}</a> (CC BY 4.0)</small>`;
+          + `<small>${esc(t('phCredit'))}: <a href="${photoPage(p)}" target="_blank" rel="noopener">${esc(p.credit)}</a>${p.src === 'nasa' ? '' : ' (CC BY 4.0)'}</small>`;
         fig.hidden = false;
       }
     }

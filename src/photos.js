@@ -114,14 +114,25 @@ export const PHOTOS = {
   LMC: { id: 'noao-2123', src: 'noirlab', credit: 'NOIRLab/AURA/NSF', fov: [232.13, 153.66] },
   M65: { id: 'noao-m65greiner', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Doc. G. and Dick Goddard/Adam Block', fov: [11.99, 8] },
   M67: { id: 'noao-m67pump', src: 'noirlab', credit: 'Nigel Sharp, Mark Hanna/NOIRLab/NSF/AURA', fov: [34.59, 23.07] },
+  // v61: NASA (not copyrighted in the US; credit NASA, never imply endorsement, no NASA logos — see license-security.md).
+  // Grey where the mission's natural-colour view is grey; enhanced-colour versions (e.g. Mercury's MESSENGER colour maps) are not used.
+  Mercury: { id: 'PIA15160', src: 'nasa', credit: 'NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington', fov: null, planet: true },
+  Venus: { id: 'PIA23791', src: 'nasa', credit: 'NASA/JPL-Caltech', fov: null, planet: true },
+  Pluto: { id: 'PIA20291', src: 'nasa', credit: 'NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute', fov: null, planet: true },
+  Moon: { id: 'PIA14011', src: 'nasa', credit: 'NASA/GSFC/Arizona State University', fov: null, planet: true },
+  Ceres: { id: 'PIA21906', src: 'nasa', credit: 'NASA/JPL-Caltech/UCLA/MPS/DLR/IDA', fov: null, planet: true },
+  Vesta: { id: 'PIA15678', src: 'nasa', credit: 'NASA/JPL-Caltech/UCLA/MPS/DLR/IDA', fov: null, planet: true },
+  // v61 NOIRLab additions
+  'IC 1805': { id: 'noao-ic1805', src: 'noirlab', credit: 'T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA', fov: [35.94, 36.19] },
+  'IC 5146': { id: 'noao-ic5146wideblock', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block', fov: [96.46, 65] },
   Mars: { id: 'opo0124a', src: 'esahubble', credit: 'NASA/ESA and The Hubble Heritage Team STScI/AURA', fov: null, planet: true },
   Uranus: { id: 'potw1906a', src: 'esahubble', credit: 'NASA, ESA, A.A. Simon (NASA Goddard), and M.H. Wong and A.I. Hsu (University of California, Berkeley)', fov: null, planet: true },
   Neptune: { id: 'heic2113e', src: 'esahubble', credit: 'NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley) and the OPAL team.', fov: null, planet: true },
 };
 export function photoFor(o) {
   if (!o) return null;
-  const p = o.kind === 'messier' && o.m ? PHOTOS[o.m[0]] : o.kind === 'planet' ? PHOTOS[o.en] : null;
+  const p = o.kind === 'messier' && o.m ? PHOTOS[o.m[0]] : o.kind === 'planet' ? PHOTOS[o.en] : o.kind === 'moon' ? PHOTOS.Moon : o.kind === 'minor' && o.a ? PHOTOS[o.a.en] : null;
   return p && !p.todo ? p : null; // todo: licence checked, image not fetched yet
 }
-export const photoPage = (p) => p.src === 'eso' ? `https://www.eso.org/public/images/${p.id}/` : p.src === 'noirlab' ? `https://noirlab.edu/public/images/${p.id}/` : `https://esahubble.org/images/${p.id}/`;
-export const photoBy = (p) => p.src === 'eso' ? 'ESO' : p.src === 'noirlab' ? 'NOIRLab' : 'ESA/Hubble';
+export const photoPage = (p) => p.src === 'eso' ? `https://www.eso.org/public/images/${p.id}/` : p.src === 'noirlab' ? `https://noirlab.edu/public/images/${p.id}/` : p.src === 'nasa' ? `https://images.nasa.gov/details/${p.id}` : `https://esahubble.org/images/${p.id}/`;
+export const photoBy = (p) => p.src === 'eso' ? 'ESO' : p.src === 'noirlab' ? 'NOIRLab' : p.src === 'nasa' ? 'NASA' : 'ESA/Hubble';
