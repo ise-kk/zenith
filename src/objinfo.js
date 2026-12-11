@@ -209,6 +209,7 @@ export function createObjInfo(deps) {
       const m = o.m, con = DATA.cons[m[6]];
       out.kind = `${mtype(m[2])} · ${m[0]}`;
       out.sub = con ? esc(conName(con)) : '';
+      if (JA && typeof m[10] === 'string') out.lead = m[10]; // v65: why it has its nickname (stars-more.json, Japanese only)
       const r = !(p.alt > 0) ? nextRiseFixed(m[4], m[5], d.getTime()) : null;
       out.now = nowLine(p, p.alt > 0 ? '' : r ? t('risesAbout', when(r, d)) : '');
       out.facts = [row(t('brightness'), m[3] != null ? magU(m[3]) : ''), m[3] != null ? need(m[3], SPREAD[m[2]] || 0) : NO_MAG.includes(m[2]) ? row(t('needH'), t('needPhoto')) : '', m[8] ? row(t('apparentSize'), m[8] >= 60 ? t('degAbout', (m[8] / 60).toFixed(1)) : `${Math.round(m[8])}′`) : '', con ? row(t('constellation'), esc(conName(con))) : ''];
