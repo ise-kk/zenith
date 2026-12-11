@@ -610,6 +610,40 @@ details[open]>.more-row i{transform:rotate(90deg)}
 .plan-seg button[aria-pressed=true]{color:#0a0d14;background:var(--gold);border-color:var(--gold)}
 .plan-note{font-size:calc(13px*var(--tb,1));color:var(--muted);line-height:1.7;margin:0 0 12px}
 .plan-note b{color:var(--ink);font-weight:500}
+/* v63: photo gallery */
+.gal-sub{margin:-4px 0 10px;font-size:calc(12.5px*var(--tb,1));color:var(--muted)}
+.gal-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 4px;padding:0 2px 4px;scroll-snap-type:x proximity}
+.gal-strip::-webkit-scrollbar{display:none}
+.gal-strip .gt{flex:none;width:96px;scroll-snap-align:start}
+.gt{display:flex;flex-direction:column;gap:5px;text-align:left;min-width:0}
+.gt img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#0b1018;border:1px solid var(--line)}
+.gt span{font-size:calc(11.5px*var(--tb,1));color:var(--muted);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt-all{justify-content:center;align-items:center;aspect-ratio:1;height:96px;border:1px solid rgba(242,196,109,.4);border-radius:10px}
+.gt-all span{color:var(--gold);white-space:normal;text-align:center;font-size:calc(12px*var(--tb,1));padding:0 6px}
+#gal{position:fixed;inset:0;z-index:85;background:var(--night);display:flex;flex-direction:column}
+.gal-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px) + var(--tg,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+.gal-top h2{margin:0;font-family:var(--display);font-size:20px;font-weight:500}
+.gal-top button{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line-hi);color:var(--muted);font-size:12.5px}
+#gal-grid,#gal-view{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+.gal-h{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--faint);font-weight:400;margin:14px 2px 10px}
+.gal-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+@media (min-width:640px){.gal-g{grid-template-columns:repeat(5,1fr)}}
+#gal-view{max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+.gv-top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
+.gv-back{color:var(--gold);font-size:13.5px;padding:6px 0}
+.gv-n{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.gv-fig{margin:0;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.gv-fig img{display:block;width:100%;max-height:62vh;object-fit:contain}
+.gv-name{font-family:var(--display);font-size:24px;font-weight:500;margin:14px 0 2px;line-height:1.3}
+.gv-kind{margin:0;color:var(--faint);font-size:calc(12px*var(--tb,1))}
+.gv-when{margin:4px 0 12px;color:var(--muted);font-size:calc(13px*var(--tb,1))}
+.gv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.gv-acts button{height:36px;padding:0 16px;border-radius:18px;border:1px solid rgba(242,196,109,.5);color:var(--gold);font-size:13px}
+.gv-cr{display:flex;flex-direction:column;gap:2px;margin:0;color:var(--faint);font-size:11px;line-height:1.5}
+.gv-cr a{color:var(--muted)}
+.gv-nav{display:flex;justify-content:space-between;margin-top:16px}
+.gv-nav button{width:48px;height:40px;border-radius:20px;border:1px solid var(--line-hi);color:var(--ink);font-size:20px}
+.gv-nav button:disabled{opacity:.25}
 .plan-re{display:inline-block;margin:-4px 0 12px;padding:6px 0;background:none;border:0;color:var(--gold,#d8b46a);font:inherit;font-size:calc(12.5px*var(--tb,1));letter-spacing:.04em;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .plan-note.small{font-size:calc(11.5px*var(--tb,1));color:var(--faint);margin-top:10px}
 .pl{list-style:none;margin:0;padding:0}
@@ -738,6 +772,11 @@ details[open]>.more-row i{transform:rotate(90deg)}
       <ul id="upcoming"></ul>
       <div id="eclipses"></div>
       </div>
+    </details>
+    <details class="flow" id="galsec" open>
+      <summary class="flow-h"><span class="sec-h" data-t="galH">写真で見る</span><i aria-hidden="true">›</i></summary>
+      <p id="gal-sub" class="gal-sub"></p>
+      <div id="gal-strip" class="gal-strip"></div>
     </details>
     <details class="flow" id="plan">
       <summary class="flow-h"><span class="sec-h" data-t="planH">観測と撮影の計画</span><i aria-hidden="true">›</i></summary>
@@ -916,6 +955,11 @@ details[open]>.more-row i{transform:rotate(90deg)}
   <input type="file" id="ph-file" accept="image/*" hidden>
   <div id="ar-undo" hidden><span></span><button type="button" data-t="undo">元に戻す</button></div>
   <div class="ar-veil" aria-hidden="true"></div>
+</div>
+<div id="gal" hidden>
+  <div class="gal-top"><h2 data-t="galH">写真で見る</h2><button type="button" data-gclose data-t="close">閉じる</button></div>
+  <div id="gal-grid"></div>
+  <div id="gal-view" hidden></div>
 </div>
 <div id="find" hidden>
   <div class="find-panel" role="dialog" aria-label="探す" data-t-aria="find">
