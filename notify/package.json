@@ -1,5 +1,8 @@
 {
   "private": true,
   "type": "module",
-  "dependencies": { "astronomy-engine": "2.1.19" }
+  "dependencies": {
+    "astronomy-engine": "2.1.19",
+    "satellite.js": "^5.0.0"
+  }
 }

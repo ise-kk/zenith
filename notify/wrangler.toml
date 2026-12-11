@@ -16,3 +16,4 @@ enabled = true
 
 [alias]
 "astronomy-engine" = "./node_modules/astronomy-engine/esm/astronomy.js"
+"satellite.js" = "./node_modules/satellite.js/dist/satellite.es.js"
