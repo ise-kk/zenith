@@ -15,6 +15,7 @@ import { fs, setTextStep, textStep, STEP_KEYS } from './textsize.js';
 import { initViewing } from './viewing.js'; // v48 観望会モード (removable: see the file)
 import { createTour } from './tour.js';
 import { areaFor, fetchForecast, tonightFrom, iconSvg } from './jma.js'; // v57
+import { createGallery } from './gallery.js';
 import { createPlan } from './plan.js'; // v57
 import { conName, starLabel, starName, starAlt, messierShort, planetName, showerShort, mtype, MESSIER_EN } from './names.js';
 const MESSIER_EN_OF = (m) => MESSIER_EN[m[0]] || '';
@@ -810,6 +811,7 @@ function renderTonight() {
   $('picks-none').textContent = t('picksNone');
   $('flow-h').textContent = t(isTonight ? 'flowH' : 'flowHNight');
   renderWx(isTonight);
+  if (gallery) gallery.renderStrip(); // v63
   $('back-tonight').hidden = isTonight;
   document.querySelectorAll('#tonight [data-pass], #others [data-pass]').forEach(b => b.addEventListener('click', () => {
     // v37: a satellite first shows what it is; its card has "この通過を見る" to jump to the pass
@@ -1289,6 +1291,10 @@ const ar = createAR({ $, st, DATA, STAR_RGB, S, A, rgb, skyState, horToEq, conAt
 
 // ---------- search ----------
 const finder = createSearch({ st, S, A, DATA, OI, dir, mag, esc, TR });
+// v63: photo gallery (見ごろ strip + full-screen list)
+var gallery = createGallery({ S, A, st, DATA, OI, esc, hm, localAt, localHour,
+  open: (o) => { sheetTo('peek'); openObj(o); }, plan: (o) => planFor(o) });
+gallery.renderStrip();
 function pickFound(o) {
   if (ar.isOn()) { ar.setTarget(o); return; }
   if (o.kind === 'con') { closeObj(); focusCon(o.id); return; }

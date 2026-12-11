@@ -14,7 +14,7 @@ export const PHOTOS = {
   M27: { id: 'eso9846a', src: 'eso', credit: 'ESO/I. Appenzeller, W. Seifert, O. Stahl, M. Zamani', fov: [6.76, 6.82] },
   M31: { id: 'heic2501a', src: 'esahubble', credit: 'NASA, ESA, B. Williams (University of Washington)', fov: [140.6, 32.88] },
   M42: { id: 'heic0601a', src: 'esahubble', credit: 'NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team', fov: [30.03, 30.03] },
-  M45: { id: 'opo0420a', src: 'esahubble', credit: 'NASA, ESA and AURA/Caltech', fov: null },
+  M45: { id: 'noao-m45denton', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Tad Denton/Adam Block', fov: [130.88, 88.09] }, // v63: replaces opo0420a (a DSS frame with chart overlays)
   M51: { id: 'heic0506a', src: 'esahubble', credit: 'NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)', fov: [9.56, 6.64] },
   M81: { id: 'heic0710a', src: 'esahubble', credit: 'NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: A. Zezas and J. Huchra (Harvard-Smithsonian Center for Astrophysics)', fov: [18.85, 12.67] },
   M82: { id: 'heic0604a', src: 'esahubble', credit: 'NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: J. Gallagher (University of Wisconsin), M. Mountain (STScI) and P. Puxley (NSF).', fov: [7.91, 6.17] },
