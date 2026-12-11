@@ -16,6 +16,7 @@ import { initViewing } from './viewing.js'; // v48 観望会モード (removable
 import { createTour } from './tour.js';
 import { areaFor, fetchForecast, tonightFrom, iconSvg } from './jma.js'; // v57
 import { createGallery } from './gallery.js';
+import { createNotify } from './notify.js';
 import { createPlan } from './plan.js'; // v57
 import { conName, starLabel, starName, starAlt, messierShort, planetName, showerShort, mtype, MESSIER_EN } from './names.js';
 const MESSIER_EN_OF = (m) => MESSIER_EN[m[0]] || '';
@@ -1295,6 +1296,7 @@ const finder = createSearch({ st, S, A, DATA, OI, dir, mag, esc, TR });
 var gallery = createGallery({ S, A, st, DATA, OI, esc, hm, localAt, localHour,
   open: (o) => { sheetTo('peek'); openObj(o); }, plan: (o) => planFor(o) });
 gallery.renderStrip();
+const notify = createNotify({ $ }); // v64
 function pickFound(o) {
   if (ar.isOn()) { ar.setTarget(o); return; }
   if (o.kind === 'con') { closeObj(); focusCon(o.id); return; }

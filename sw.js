@@ -1,6 +1,6 @@
 // Offline support: always try the network first (so updates show up right away),
 // fall back to the last cached copy when offline.
-const CACHE = 'zenith-v63';
+const CACHE = 'zenith-v64';
 const FONT = 'zenith-font-v7'; // fonts never change under the same name: cache first, kept across versions
 const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 // also kept for offline first use (hills, campsites); a failure here must not block the install
@@ -29,4 +29,14 @@ self.addEventListener('fetch', e => {
     let done = false; const answer = net.catch(() => hit).finally(() => { done = true; });
     return Promise.race([answer, new Promise(res => setTimeout(() => { if (!done) slowUntil = Date.now() + 60e3; res(hit); }, wait))]);
   }));
+});
+// v64: notifications (nationwide; sent by the relay, see notify/)
+self.addEventListener('push', e => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Zenith', { body: m.body || '', tag: m.tag || 'zenith', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: m.url || './#highlights' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const u = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.focus(); return w.navigate ? w.navigate(u) : null; } return clients.openWindow(u); }));
 });
