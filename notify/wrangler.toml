@@ -1,0 +1,9 @@
+name = "zenith-notify"
+main = "dist/worker.js"
+compatibility_date = "2026-12-01"
+# KV id is filled in once the namespace exists in the Cloudflare account
+kv_namespaces = [{ binding = "SUBS", id = "REPLACE_ME" }]
+[triggers]
+crons = ["30 8 * * *"] # 17:30 Japan time
+[vars]
+SELF_URL = "" # https://zenith-notify.<account>.workers.dev

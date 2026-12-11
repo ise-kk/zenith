@@ -1,1 +1,4 @@
 node_modules
+notify/dist
+notify/.wrangler
+notify/wrangler.local.toml

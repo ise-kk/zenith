@@ -632,6 +632,9 @@ details[open]>.more-row i{transform:rotate(90deg)}
 .plan-seg button[aria-pressed=true]{color:#0a0d14;background:var(--gold);border-color:var(--gold)}
 .plan-note{font-size:calc(13px*var(--tb,1));color:var(--muted);line-height:1.7;margin:0 0 12px}
 .plan-note b{color:var(--ink);font-weight:500}
+.ntf-note{margin:6px 2px 4px;font-size:calc(12px*var(--tb,1));color:var(--faint);line-height:1.6}
+.more-row[data-ntf][aria-pressed="true"] small{color:var(--gold)}
+.more-row[data-ntf]:disabled{opacity:.45}
 /* v63: photo gallery */
 .gal-sub{margin:-4px 0 10px;font-size:calc(12.5px*var(--tb,1));color:var(--muted)}
 .gal-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 4px;padding:0 2px 4px;scroll-snap-type:x proximity}
@@ -822,6 +825,15 @@ details[open]>.more-row i{transform:rotate(90deg)}
         <li><button type="button" class="more-row" id="more-view" aria-pressed="false"><span><span data-t="viewMode">観望会モード</span><em class="more-sub" id="more-view-s"></em></span><small id="more-view-v"></small></button></li>
         <li><label class="more-row langsel"><span data-t="language">言語</span><select id="lang"></select></label></li>
       </ul>
+      <div class="ntf-wrap" hidden>
+      <h3 class="more-sec" data-t="ntfH">お知らせ</h3>
+      <ul class="more-list" id="ntf">
+        <li><button type="button" class="more-row" data-ntf="shower" aria-pressed="false"><span><span data-t="ntfShower">流星群</span><em class="more-sub" data-t="ntfShowerS"></em></span><small></small></button></li>
+        <li><button type="button" class="more-row" data-ntf="eclipse" aria-pressed="false"><span><span data-t="ntfEclipse">月食・日食</span><em class="more-sub" data-t="ntfEclipseS"></em></span><small></small></button></li>
+        <li><button type="button" class="more-row" data-ntf="close" aria-pressed="false"><span><span data-t="ntfClose">月と惑星の接近</span><em class="more-sub" data-t="ntfCloseS"></em></span><small></small></button></li>
+      </ul>
+      <p class="ntf-note" id="ntf-note"></p>
+      </div>
       <h3 class="more-sec" data-t="howto">使い方</h3>
       <ul class="more-list">
         <li><details><summary class="more-row"><span data-t="howtoRow">使い方と記号の意味</span><i>›</i></summary>

@@ -244,6 +244,17 @@ const D = {
   planNight: { ja: (d) => `${d}の夜`, en: (d) => `Night of ${d}` }, planGo: { ja: 'この時刻の星図を見る', en: 'Show the sky then' },
   planBtn: { ja: '観測の計画', en: 'Plan' },
   kMoonOfPl: { ja: (p) => `${p}の衛星・${p}のそばに見える`, en: (p) => `A moon of ${p} — look beside ${p}` },
+  // v64: notifications
+  ntfH: { ja: 'お知らせ', en: 'Notifications' },
+  ntfShower: { ja: '流星群', en: 'Meteor showers' }, ntfShowerS: { ja: '大きな流星群の極大の日に', en: 'On the peak night of the major showers' },
+  ntfEclipse: { ja: '月食・日食', en: 'Eclipses' }, ntfEclipseS: { ja: '日本から見える食の前に', en: 'Before an eclipse seen from Japan' },
+  ntfClose: { ja: '月と惑星の接近', en: 'Moon and planets together' }, ntfCloseS: { ja: '月と惑星、惑星どうしが近く並ぶ日に', en: 'When the Moon and planets line up close' },
+  ntfOn: { ja: 'オン', en: 'On' }, ntfOff: { ja: 'オフ', en: 'Off' },
+  ntfNote: { ja: '日本全国向けのお知らせです。届くのは夕方5時半ごろ、1日1回まで。送り先の情報（ブラウザが作る宛先）だけを預かり、場所は送りません。', en: 'Japan-wide. Sent around 5:30 pm, at most once a day. Only the address your browser makes for notifications is kept — never your location.' },
+  ntfIos: { ja: 'iPhone では、このアプリをホーム画面に追加してから開くと使えます（共有ボタン →「ホーム画面に追加」）。', en: 'On iPhone, add this app to your Home Screen first (Share → Add to Home Screen), then open it from there.' },
+  ntfNo: { ja: 'このブラウザは通知に対応していません。', en: 'This browser does not support notifications.' },
+  ntfDenied: { ja: '通知が許可されていません。端末の設定で、このアプリの通知を許可してください。', en: 'Notifications are blocked. Allow them for this app in your device settings.' },
+  ntfFail: { ja: 'うまく設定できませんでした。通信できる場所で、もう一度お試しください。', en: 'Could not change the setting. Please try again with a connection.' },
   // v63: gallery
   galH: { ja: '写真で見る', en: 'Photos' },
   galTonight: { ja: (n) => `今夜見えるもの ${n}`, en: (n) => `Up tonight · ${n}` },
