@@ -133,15 +133,19 @@ export function createPlan(deps) {
       html += `<p class="plan-note small">${esc(t('planMoonTip'))}</p>`;
     } else if (mode === 'obj') {
       if (!target) html += `<p class="plan-note">${esc(t('planPickHint'))}</p>`;
+      // v60: choosing again is always possible (before, the tab only opened the finder while nothing was chosen)
+      const again = deps.pickOther ? `<button type="button" class="plan-re" data-pick>${esc(t(target ? 'planPickAgain' : 'planPickNow'))}</button>` : '';
+      if (!target) html += again;
       else {
         const minAlt = target.kind === 'planet' || target.kind === 'moon' ? 15 : 20;
         const rows = compute('obj|' + objKey(target) + '|' + placeKey(), () => nightRows(30, (d) => objPos(target, d), minAlt));
         rowsShown = rows; lgKey = 'planLgGoodObj'; bestOk = true;
-        html += `<p class="plan-note">${esc(t('planObjLead', objName(target), minAlt))}</p>` + list(rows);
+        html += `<p class="plan-note">${esc(t('planObjLead', objName(target), minAlt))}</p>` + again + list(rows);
       }
     }
     el.innerHTML = html + `<div class="pdet-slot"></div>`;
-    el.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.pm; if (k === 'obj' && !target) { mode = 'obj'; render(); deps.pickOther && deps.pickOther(); return; } mode = k; detailIdx = -1; render(); }));
+    el.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.pm; if (k === 'obj' && (!target || mode === 'obj')) { mode = 'obj'; render(); deps.pickOther && deps.pickOther(); return; } mode = k; detailIdx = -1; render(); }));
+    el.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => deps.pickOther && deps.pickOther()));
     el.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.pr; detailIdx = detailIdx === i ? -1 : i; renderDetail(); }));
     renderDetail();
   }
