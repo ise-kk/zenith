@@ -9,3 +9,4 @@
 - 置き方：Cloudflare の Workers Builds が GitHub から自動で置く（ルートは notify、`npx wrangler deploy`）。`wrangler.toml` に KV・定期実行・設定がすべて書いてある。
 
 無料プランの上限：1回の実行で外への送信は50件まで → 40件ずつ送り、残りは Worker が自分を呼んで続ける。上限を超えるとエラーになるだけで請求は起きない。
+- 2026-12-12：Cloudflare の Workers Builds に接続（本番ブランチは当面 v64-notify、main へ合流後に main へ切り替える）。住所 https://zenith-notify.zenith-sky.workers.dev
