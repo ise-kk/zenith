@@ -30,6 +30,7 @@ const ALIAS = [
   { keys: ['青星', 'あおぼし', 'dog star'], star: 'Sirius' }, { keys: ['赤星', 'あかぼし', 'さそりの心臓'], star: 'Antares' },
   { keys: ['麦星', 'むぎぼし'], star: 'Arcturus' }, { keys: ['真珠星', 'しんじゅぼし'], star: 'Spica' },
   { keys: ['アンドロメダ大星雲', 'あんどろめだだいせいうん', 'andromeda nebula'], messier: 'M31' },
+  { keys: ['猫の目銀河', 'ねこのめぎんが', 'キャッツアイ銀河', "cat's eye galaxy", "croc's eye"], messier: 'M94' }, // v65
   { keys: ['プレセペ', 'ぷれせぺ', '蜂の巣星団', 'はちのすせいだん', 'praesepe', 'beehive'], messier: 'M44' },
   // things seen with a planet: they point at the planet (its card says where they are)
   { keys: ['ガリレオ衛星', 'がりれおえいせい', 'galilean moons'], planet: 'Jupiter', moonOf: true },
