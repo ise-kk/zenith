@@ -3,7 +3,7 @@
 // (Cloudflare Workers). No place, no name. Sent once a day at most, around 17:30 Japan time.
 import { t } from './i18n.js';
 
-export const NOTIFY_URL = ''; // set once the relay is live; empty = the section stays hidden
+export const NOTIFY_URL = 'https://zenith-notify.zenith-sky.workers.dev'; // the relay (notify/); empty = the section stays hidden
 const TOPICS = ['shower', 'eclipse', 'close'];
 const KEY = 'zenith.notify';
 

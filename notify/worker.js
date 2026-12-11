@@ -81,8 +81,14 @@ export default {
       const topics = (Array.isArray(b.topics) ? b.topics : []).filter((x) => TOPICS.includes(x));
       const k = await keyOf(b.sub.endpoint);
       if (!topics.length) { await env.SUBS.delete(k); return json(req, { ok: true, topics }); }
+      const had = await env.SUBS.getWithMetadata(k);
       await env.SUBS.put(k, '', { metadata: { e: b.sub.endpoint, p: b.sub.keys.p256dh, a: b.sub.keys.auth, topics } });
-      return json(req, { ok: true, topics });
+      let hello = null;
+      if (!had.metadata) { // first time: one message so the reader sees it works
+        const names = { shower: '流星群', eclipse: '月食・日食', close: '月と惑星の接近' };
+        hello = await send(b.sub, { title: 'お知らせをオンにしました', body: `${topics.map((x) => names[x]).join('・')}の日の夕方5時半ごろにお届けします。`, tag: 'zenith-hello', url: './#more' }, await vapid(env), SUBJECT).catch(() => 0);
+      }
+      return json(req, { ok: true, topics, hello });
     }
     if (url.pathname === '/unsub' && req.method === 'POST') {
       const b = await req.json().catch(() => null);
