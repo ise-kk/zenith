@@ -114,6 +114,46 @@ export const PHOTOS = {
   LMC: { id: 'noao-2123', src: 'noirlab', credit: 'NOIRLab/AURA/NSF', fov: [232.13, 153.66] },
   M65: { id: 'noao-m65greiner', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Doc. G. and Dick Goddard/Adam Block', fov: [11.99, 8] },
   M67: { id: 'noao-m67pump', src: 'noirlab', credit: 'Nigel Sharp, Mark Hanna/NOIRLab/NSF/AURA', fov: [34.59, 23.07] },
+  // v62: the rest of the Messier list from NOIRLab (colour images only; old black-and-white plates skipped).
+  M3: { id: 'noao-m3-kpno-mayall-4-m', src: 'noirlab', credit: "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)", fov: [21.5, 21.56] },
+  M4: { id: 'noao-m4', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [21.55, 21.55] },
+  M5: { id: 'noao-m5', src: 'noirlab', credit: "Hillary Mathis, REU Program/NOIRLab/NSF/AURA", fov: [34.65, 34.65] },
+  M6: { id: 'noao-02637', src: 'noirlab', credit: "N.A.Sharp, Mark Hanna, REU program/NOIRLab/NSF/AURA", fov: [55.84, 43.99] },
+  M9: { id: 'noao-m9', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [6.46, 6.46] },
+  M10: { id: 'noao-m10', src: 'noirlab', credit: "N.A.Sharp, Vanessa Harvey/REU program/NOIRLab/NSF/AURA", fov: [33.16, 33.16] },
+  M14: { id: 'noao-m14', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [11.6, 11.61] },
+  M19: { id: 'noao-m19', src: 'noirlab', credit: "Doug Williams, REU Program/NOIRLab/NSF/AURA", fov: [15.88, 15.49] },
+  M21: { id: 'noao-m21', src: 'noirlab', credit: "REU program/NOIRLab/NSF/AURA", fov: [28.76, 28.76] },
+  M23: { id: 'noao-m23', src: 'noirlab', credit: "N.A.Sharp, REU program/NOIRLab/NSF/AURA", fov: [34.65, 34.65] },
+  M24: { id: 'noao-m24calvert', src: 'noirlab', credit: "KPNO/NOIRLab/NSF/AURA/Fred Calvert/Adam Block", fov: [149.04, 252.71] },
+  M25: { id: 'noao-m25', src: 'noirlab', credit: "Hillary Mathis, Vanessa Harvey, REU program/NOIRLab/NSF/AURA", fov: [42.15, 42.3] },
+  M26: { id: 'noao-m26', src: 'noirlab', credit: "Hillary Mathis, Vanessa Harvey, REU program/NOIRLab/NSF/AURA", fov: [23.69, 23.69] },
+  M29: { id: 'noao-m29', src: 'noirlab', credit: "Hillary Mathis/NOIRLab/NSF/AURA", fov: [6.33, 6.34] },
+  M34: { id: 'noao-m34', src: 'noirlab', credit: "REU program/NOIRLab/NSF/AURA", fov: [34.65, 34.65] },
+  M35: { id: 'noao-m35', src: 'noirlab', credit: "N.A.Sharp/NOIRLab/NSF/AURA", fov: [47.38, 40.61] },
+  M36: { id: 'noao-m36', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [20.41, 20.41] },
+  M37: { id: 'noao-m37', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: null },
+  M38: { id: 'noao-m38', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [47.29, 47.29] },
+  M39: { id: 'noao-m39', src: 'noirlab', credit: "WIYN/KPNO/NOIRLab/NSF/AURA/H. Schweiker", fov: [46.52, 46.52] },
+  M40: { id: 'noao-m40', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [10.27, 10.27] },
+  M41: { id: 'noao-m41', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [42.3, 42.3] },
+  M44: { id: 'noao-m44', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [60.91, 60.91] },
+  M46: { id: 'noao-m46', src: 'noirlab', credit: "N.A.Sharp/NOIRLab/NSF/AURA", fov: [33.84, 33.84] },
+  M48: { id: 'noao-m48', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [40.61, 40.61] },
+  M50: { id: 'noao-m50', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [34.65, 34.65] },
+  M52: { id: 'noao-m52r', src: 'noirlab', credit: "N.A.Sharp, REU program/NOIRLab/NSF/AURA", fov: [45.67, 59.05] },
+  M53: { id: 'noao-m53', src: 'noirlab', credit: "REU Program/NOIRLab/NSF/AURA", fov: [14.74, 14.74] },
+  M58: { id: 'noao-m58', src: 'noirlab', credit: "NOIRLab/NSF/AURA/", fov: [11.61, 11.6] },
+  M59: { id: 'noao-m59', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: null },
+  M73: { id: 'noao-m73', src: 'noirlab', credit: "REU program/NOIRLab/NSF/AURA", fov: [10.21, 10.21] },
+  M91: { id: 'noao-m91', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [11.61, 11.62] },
+  M93: { id: 'noao-m93', src: 'noirlab', credit: "NOIRLab/NSF/AURA", fov: [27.07, 18.61] },
+  M101: { id: 'noao-m101ubviha', src: 'noirlab', credit: "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)", fov: [31.65, 31.81] },
+  M97: { id: 'noao-m97', src: 'noirlab', credit: 'NOIRLab/NSF/AURA', fov: null },
+  M103: { id: 'noao-m103', src: 'noirlab', credit: 'Hillary Mathis, N.A.Sharp/NOIRLab/NSF/AURA', fov: [8.62, 8.62] },
+  M108: { id: 'noao-m108', src: 'noirlab', credit: 'NOIRLab/NSF/AURA', fov: [11.62, 7.75] },
+  M109: { id: 'noao-m109', src: 'noirlab', credit: 'NOIRLab/NSF/AURA', fov: [11.62, 7.75] },
+  M102: { id: 'opo0624a', src: 'esahubble', credit: 'NASA, ESA, and The Hubble Heritage Team (STScI/AURA)', fov: [2.66, 3.13] }, // NGC 5866, the usual identification
   // v61: NASA (not copyrighted in the US; credit NASA, never imply endorsement, no NASA logos — see license-security.md).
   // Grey where the mission's natural-colour view is grey; enhanced-colour versions (e.g. Mercury's MESSENGER colour maps) are not used.
   Mercury: { id: 'PIA15160', src: 'nasa', credit: 'NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington', fov: null, planet: true },
@@ -122,6 +162,7 @@ export const PHOTOS = {
   Moon: { id: 'PIA14011', src: 'nasa', credit: 'NASA/GSFC/Arizona State University', fov: null, planet: true },
   Ceres: { id: 'PIA21906', src: 'nasa', credit: 'NASA/JPL-Caltech/UCLA/MPS/DLR/IDA', fov: null, planet: true },
   Vesta: { id: 'PIA15678', src: 'nasa', credit: 'NASA/JPL-Caltech/UCLA/MPS/DLR/IDA', fov: null, planet: true },
+  ISS: { id: 'iss066e081189', src: 'nasa', credit: 'NASA', fov: null, planet: true }, // Crew Dragon Endeavour flyaround, 2021-11-08
   // v61 NOIRLab additions
   'IC 1805': { id: 'noao-ic1805', src: 'noirlab', credit: 'T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA', fov: [35.94, 36.19] },
   'IC 5146': { id: 'noao-ic5146wideblock', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block', fov: [96.46, 65] },
@@ -131,7 +172,7 @@ export const PHOTOS = {
 };
 export function photoFor(o) {
   if (!o) return null;
-  const p = o.kind === 'messier' && o.m ? PHOTOS[o.m[0]] : o.kind === 'planet' ? PHOTOS[o.en] : o.kind === 'moon' ? PHOTOS.Moon : o.kind === 'minor' && o.a ? PHOTOS[o.a.en] : null;
+  const p = o.kind === 'messier' && o.m ? PHOTOS[o.m[0]] : o.kind === 'planet' ? PHOTOS[o.en] : o.kind === 'moon' ? PHOTOS.Moon : o.kind === 'minor' && o.a ? PHOTOS[o.a.en] : o.kind === 'sat' && o.sat && o.sat.id === 25544 ? PHOTOS.ISS : null;
   return p && !p.todo ? p : null; // todo: licence checked, image not fetched yet
 }
 export const photoPage = (p) => p.src === 'eso' ? `https://www.eso.org/public/images/${p.id}/` : p.src === 'noirlab' ? `https://noirlab.edu/public/images/${p.id}/` : p.src === 'nasa' ? `https://images.nasa.gov/details/${p.id}` : `https://esahubble.org/images/${p.id}/`;
