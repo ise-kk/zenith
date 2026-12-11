@@ -25,6 +25,23 @@ const ALIAS = [
   { keys: ['彦星', 'ひこぼし', '牽牛星'], star: 'Altair' },
   { keys: ['老人星', 'ろうじんせい', '南極老人星'], star: 'Canopus' },
   { keys: ['昴', 'すばる', 'pleiades', 'seven sisters'], messier: 'M45' },
+  // v59: more well-established other names (Japanese traditional star names, nicknames)
+  { keys: ['平家星', 'へいけぼし'], star: 'Betelgeuse' }, { keys: ['源氏星', 'げんじぼし'], star: 'Rigel' },
+  { keys: ['青星', 'あおぼし', 'dog star'], star: 'Sirius' }, { keys: ['赤星', 'あかぼし', 'さそりの心臓'], star: 'Antares' },
+  { keys: ['麦星', 'むぎぼし'], star: 'Arcturus' }, { keys: ['真珠星', 'しんじゅぼし'], star: 'Spica' },
+  { keys: ['アンドロメダ大星雲', 'あんどろめだだいせいうん', 'andromeda nebula'], messier: 'M31' },
+  { keys: ['プレセペ', 'ぷれせぺ', '蜂の巣星団', 'はちのすせいだん', 'praesepe', 'beehive'], messier: 'M44' },
+  // things seen with a planet: they point at the planet (its card says where they are)
+  { keys: ['ガリレオ衛星', 'がりれおえいせい', 'galilean moons'], planet: 'Jupiter', moonOf: true },
+  { keys: ['イオ', 'io'], planet: 'Jupiter', moonOf: true }, { keys: ['エウロパ', 'europa'], planet: 'Jupiter', moonOf: true },
+  { keys: ['ガニメデ', 'ganymede'], planet: 'Jupiter', moonOf: true }, { keys: ['カリスト', 'callisto'], planet: 'Jupiter', moonOf: true },
+  { keys: ['タイタン', 'titan'], planet: 'Saturn', moonOf: true },
+  { keys: ['土星の環', '土星の輪', 'どせいのわ', "saturn's rings"], planet: 'Saturn' },
+  { keys: ['フォボス', 'phobos'], planet: 'Mars', moonOf: true }, { keys: ['ダイモス', 'deimos'], planet: 'Mars', moonOf: true },
+  { keys: ['トリトン', 'triton'], planet: 'Neptune', moonOf: true },
+  { keys: ['明けの明星', 'あけのみょうじょう', '宵の明星', 'よいのみょうじょう', '明星', 'morning star', 'evening star'], planet: 'Venus' },
+  { keys: ['お月さま', 'おつきさま', '満月', 'まんげつ', '三日月', 'みかづき', '半月', 'はんげつ', 'full moon'], moon: true },
+  { keys: ['お日さま', 'おひさま'], sun: true },
 ];
 const MESSIER_EN = { M1: 'Crab Nebula', M8: 'Lagoon Nebula', M13: 'Hercules Cluster', M16: 'Eagle Nebula', M17: 'Omega Nebula', M20: 'Trifid Nebula', M27: 'Dumbbell Nebula', M31: 'Andromeda Galaxy', M33: 'Triangulum Galaxy', M42: 'Orion Nebula', M44: 'Beehive Cluster Praesepe', M45: 'Pleiades', M51: 'Whirlpool Galaxy', M57: 'Ring Nebula', M81: "Bode's Galaxy", M82: 'Cigar Galaxy', M97: 'Owl Nebula', M101: 'Pinwheel Galaxy', M104: 'Sombrero Galaxy' };
 
@@ -97,6 +114,9 @@ export function createSearch(deps) {
     for (const a of ALIAS) {
       if (a.star && byProper[a.star] != null) { const i = byProper[a.star]; const ja = DATA.info[i][1] || a.star; add({ kind: 'star', i }, !JA ? starName(i) : ja.includes(a.keys[0]) ? ja : `${a.keys[0]}（${ja}）`, t('kStar'), a.keys, 75); }
       if (a.messier && byM[a.messier]) { const m = byM[a.messier]; add({ kind: 'messier', m }, messierName(m), mtype(m[2]), a.keys, 45); }
+      if (a.planet) { const p = [...S.PLANETS, ...OUTER].find(x => x.en === a.planet); if (p) add({ kind: 'planet', body: p.body, ja: p.ja, en: p.en }, JA ? `${a.keys[0]}（${p.ja}）` : `${a.keys[a.keys.length - 1]} (${p.en})`, a.moonOf ? t('kMoonOfPl', JA ? p.ja : p.en) : t('kPlanet'), a.keys, 90); }
+      if (a.moon) add({ kind: 'moon', body: A.Body.Moon, ja: '月' }, t('moon'), t('kMoon'), a.keys, 100);
+      if (a.sun) add({ kind: 'sun', body: A.Body.Sun, ja: '太陽' }, t('sun'), t('kStar'), a.keys, 50);
     }
     for (const sh of S.SHOWERS) add({ kind: 'shower', sh }, showerName(sh), t('kShower'), [sh.ja, sh.ja.replace('流星群', ''), sh.en], 50);
     for (const sat of st.sats) {

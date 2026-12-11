@@ -242,6 +242,7 @@ const D = {
   planLowLong: { ja: 'この夜は高く昇りません', en: 'Not high this night' }, planKWx: { ja: '天気', en: 'Weather' },
   planNight: { ja: (d) => `${d}の夜`, en: (d) => `Night of ${d}` }, planGo: { ja: 'この時刻の星図を見る', en: 'Show the sky then' },
   planBtn: { ja: '観測の計画', en: 'Plan' },
+  kMoonOfPl: { ja: (p) => `${p}の衛星・${p}のそばに見える`, en: (p) => `A moon of ${p} — look beside ${p}` },
   photoBy: { ja: (by) => `${by} の写真`, en: (by) => `Photo: ${by}` },
   photoFov: { ja: (a, b) => `写真の範囲 約${a}×${b}分角（満月の直径は約31分角）`, en: (a, b) => `Field about ${a}′ × ${b}′ (the full Moon is about 31′ across)` },
   phCredit: { ja: 'クレジット', en: 'Credit' },
