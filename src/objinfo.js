@@ -1,6 +1,7 @@
 // One card for anything in the sky: planet, Moon, Sun, star, Messier object, satellite, meteor shower, Starlink train.
 // Used by the star map and by the pointing (AR) view. `root` holds elements with the classes
 // .oc-kind .oc-name .oc-sub .oc-now .oc-lead .oc-facts .oc-actions .oc-foot
+import { photoFor, photoPage, photoBy } from './photos.js'; // v57
 import { orbitOf, describeSat, visNote, orbitKind, isModule } from './satinfo.js';
 import { t, JA, TZ, LOCALE, kmText, lightTime, magT, magU, magWord } from './i18n.js';
 // Sol Atlas links (planet / Moon / Sun cards): off since v45 (user decision 2026-10-14). Set true to bring them back.
@@ -42,6 +43,7 @@ const RADIUS = { Mercury: 2439.7, Venus: 6051.8, Mars: 3396.2, Jupiter: 71492, S
 const MOON_NAMES = { ja: ['新月', '三日月', '上弦の月', '満ちていく月', '満月', '欠けていく月', '下弦の月', '有明の月'], en: ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'] };
 const SPEC_COLOR = { O: ['青白い', 'blue-white'], B: ['青白い', 'blue-white'], A: ['白い', 'white'], F: ['黄みがかった白の', 'yellowish-white'], G: ['黄色い', 'yellow'], K: ['オレンジ色の', 'orange'], M: ['赤い', 'red'] };
 
+const PLAN_KINDS = ['planet', 'moon', 'star', 'messier', 'xstar', 'shower', 'con', 'aster', 'minor'];
 export function createObjInfo(deps) {
   const { st, S, A, DATA, dir, esc, hm, md, lightYearText, fmtLy, TR, TP, skyLm } = deps;
   const need = (m, ext = 0) => row(t('needH'), t(needKey(m + ext, skyLm ? skyLm() : 4.5, ext > 0)));
@@ -307,6 +309,8 @@ export function createObjInfo(deps) {
 
   function render(root, o, d, handlers = {}) {
     const c = content(o, d);
+    // v57: plan this object's nights (the home card only: the handler decides)
+    if (handlers.plan && PLAN_KINDS.includes(o.kind)) c.actions.push({ label: t('planBtn'), plan: true });
     const q = (s) => root.querySelector(s);
     q('.oc-kind').textContent = c.kind;
     q('.oc-name').textContent = c.name;
@@ -322,10 +326,26 @@ export function createObjInfo(deps) {
     if (acts.dataset.sig !== sig) {
       acts.dataset.sig = sig;
       acts.innerHTML = c.actions.map((a, i) => a.href ? `<a class="oc-btn" href="${a.href}" target="_blank" rel="noopener">${esc(a.label)}</a>` : `<button type="button" class="oc-btn" data-i="${i}">${esc(a.label)}</button>`).join('');
-      acts.querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => { const a = c.actions[+b.dataset.i]; if (a.con && handlers.con) handlers.con(a.con); if (a.pass && handlers.pass) handlers.pass(a.pass); }));
+      acts.querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => { const a = c.actions[+b.dataset.i]; if (a.con && handlers.con) handlers.con(a.con); if (a.pass && handlers.pass) handlers.pass(a.pass); if (a.plan && handlers.plan) handlers.plan(o); }));
     }
     acts.hidden = !c.actions.length;
     q('.oc-foot').textContent = c.foot; q('.oc-foot').hidden = !c.foot;
+    // v57: a photograph (licence-checked list), credited right under it
+    const fig = q('.oc-photo');
+    if (fig) {
+      const p = photoFor(o);
+      if (!p) { fig.hidden = true; fig.dataset.id = ''; }
+      else if (fig.dataset.id !== p.id) {
+        fig.dataset.id = p.id;
+        const img = fig.querySelector('img');
+        img.src = `photos/${p.id}.jpg`; img.alt = nameOf(o);
+        img.onerror = () => { fig.hidden = true; };
+        fig.querySelector('figcaption').innerHTML = esc(p.planet ? t('photoCapPl') : t('photoCap', photoBy(p)))
+          + (p.fov ? `<small>${esc(t('photoFov', Math.round(p.fov[0]), Math.round(p.fov[1])))}</small>` : '')
+          + `<small>${esc(t('phCredit'))}: <a href="${photoPage(p)}" target="_blank" rel="noopener">${esc(p.credit)}</a> (CC BY 4.0)</small>`;
+        fig.hidden = false;
+      }
+    }
   }
   return { render, posOf, nameOf, keyOf, tonightPath };
 }
