@@ -1,9 +1,18 @@
+# Cloudflare Workers Builds deploys this folder (root directory: notify) on every push to the production branch.
 name = "zenith-notify"
-main = "dist/worker.js"
+main = "worker.js"
 compatibility_date = "2026-12-01"
-# KV id is filled in once the namespace exists in the Cloudflare account
-kv_namespaces = [{ binding = "SUBS", id = "REPLACE_ME" }]
+workers_dev = true
+kv_namespaces = [{ binding = "SUBS", id = "8c19af2960c24b8c870885f06d676af5" }]
+
 [triggers]
 crons = ["30 8 * * *"] # 17:30 Japan time
+
 [vars]
-SELF_URL = "" # https://zenith-notify.<account>.workers.dev
+SELF_URL = "https://zenith-notify.zenith-sky.workers.dev"
+
+[observability]
+enabled = true
+
+[alias]
+"astronomy-engine" = "./node_modules/astronomy-engine/esm/astronomy.js"
