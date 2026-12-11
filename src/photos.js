@@ -5,7 +5,7 @@
 // Colours in all of them are stretched and partly assigned to filters (some include infrared or one gas's light), so
 // the card always says the colours and brightness are not what an eye at a telescope sees. `fov`: the original's field (′).
 // Not included: M101 (heic0602a — a seven-part credit that will not fit legibly on a phone card),
-// Mars (heic1814c — taken during the 2018 global dust storm, not its usual look).
+// Mars heic1814c (taken during the 2018 global dust storm, not its usual look) — v60 uses opo0124a (June 2001) instead.
 export const PHOTOS = {
   M1: { id: 'heic0515a', src: 'esahubble', credit: 'NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)', fov: [6.41, 6.41] },
   M8: { id: 'eso0936a', src: 'eso', credit: 'ESO', fov: [93.49, 62.61] },
@@ -21,7 +21,7 @@ export const PHOTOS = {
   M83: { id: 'eso0825a', src: 'eso', credit: 'ESO', fov: [17.59, 17.59] },
   M104: { id: 'heic2506a', src: 'esahubble', credit: 'ESA/Hubble & NASA, K. Noll', fov: [9.54, 5.65] },
   // v59: more Messier objects (2026-12-11; whole-object views preferred; DSS-only frames, sub-arcminute close-ups,
-  // M65 (mosaic with blank corners) and M67 (DSS only) left out)
+  // left out; M65 and M67 had no fitting frame then — v60 adds NOIRLab views of both, below)
   M2: { id: 'potw1913a', src: 'esahubble', credit: 'ESA/Hubble & NASA, G. Piotto et al.', fov: [2.43, 2.44] },
   M7: { id: 'eso1406a', src: 'eso', credit: 'ESO', fov: [33.11, 32.12] },
   M11: { id: 'eso1430a', src: 'eso', credit: 'ESO', fov: [35.59, 25.7] },
@@ -79,11 +79,49 @@ export const PHOTOS = {
   M110: { id: 'potw1937a', src: 'esahubble', credit: 'ESA/Hubble & NASA, L.Ferrarese et al.', fov: [2.36, 1.77] },
   Jupiter: { id: 'heic1914a', src: 'esahubble', credit: 'NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley)', fov: null, planet: true },
   Saturn: { id: 'heic1917a', src: 'esahubble', credit: 'NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley)', fov: null, planet: true },
+  // v60: the extra deep-sky list (keys = its catalogue id) and three more planets.
+  'NGC 7293': { id: 'eso0907a', src: 'eso', credit: 'ESO', fov: [28.02, 25.94] },
+  'NGC 2024': { id: 'eso0949a', src: 'eso', credit: 'ESO/J. Emerson/VISTA. Acknowledgment: Cambridge Astronomical Survey Unit', fov: [42.92, 52.52] },
+  B33: { id: 'eso0202a', src: 'eso', credit: 'ESO', fov: [6.53, 6.72] },
+  'NGC 6543': { id: 'heic0414a', src: 'esahubble', credit: 'ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA)', fov: [1.17, 1.17] },
+  'NGC 2392': { id: 'heic9910a', src: 'esahubble', credit: 'NASA, ESA, Andrew Fruchter (STScI), and the ERO team (STScI + ST-ECF)', fov: [1.25, 1.24] },
+  'NGC 7009': { id: 'opo9738g', src: 'esahubble', credit: 'Bruce Balick (University of Washington), Jason Alexander (University of Washington), Arsen Hajian (U.S. Naval Observatory), Yervant Terzian (Cornell University), Mario Perinotto (University of Florence, Italy), Patrizio Patriarchi (Arcetri Observatory, Italy), NASA/ESA', fov: [0.85, 0.85] },
+  'NGC 7662': { id: 'opo9738c21', src: 'esahubble', credit: 'Howard Bond (ST ScI) and NASA/ESA', fov: [0.5, 0.56] },
+  'NGC 6826': { id: 'opo9738d', src: 'esahubble', credit: 'Bruce Balick (University of Washington), Jason Alexander (University of Washington), Arsen Hajian (U.S. Naval Observatory), Yervant Terzian (Cornell University), Mario Perinotto (University of Florence, Italy), Patrizio Patriarchi (Arcetri Observatory, Italy) and NASA/ESA', fov: [0.56, 0.56] },
+  'NGC 5139': { id: 'eso1119b', src: 'eso', credit: 'ESO/INAF-VST/OmegaCAM. Acknowledgement: A. Grado, L. Limatola/INAF-Capodimonte Observatory', fov: [50.88, 50.88] },
+  'NGC 3372': { id: 'eso1250a', src: 'eso', credit: 'ESO. Acknowledgement: VPHAS+ Consortium/Cambridge Astronomical Survey Unit', fov: [61.82, 66.34] },
+  'NGC 4755': { id: 'eso0940b', src: 'eso', credit: 'ESO', fov: [20.35, 20.35] },
+  'NGC 253': { id: 'eso0902c', src: 'eso', credit: 'ESO', fov: [32.87, 29.79] },
+  'NGC 5128': { id: 'eso1221a', src: 'eso', credit: 'ESO', fov: [33.87, 33.12] },
+  'NGC 2264': { id: 'eso0848a', src: 'eso', credit: 'ESO', fov: [33.3, 38.11] },
+  'NGC 2070': { id: 'eso0650a', src: 'eso', credit: 'ESO/R. Fosbury (ST-ECF)', fov: [62.4, 62.31] },
+  SMC: { id: 'eso1714a', src: 'eso', credit: 'ESO/VISTA VMC', fov: [354.37, 313.48] },
+  // v60: NOIRLab (noirlab.edu, CC BY 4.0 like ESO and ESA/Hubble — checked 2026-12-11).
+  'NGC 869': { id: 'noao-hcper', src: 'noirlab', credit: 'N.A.Sharp/NOIRLab/NSF/AURA', fov: [68.53, 46.23] },
+  'NGC 884': { id: 'noao-hcper', src: 'noirlab', credit: 'N.A.Sharp/NOIRLab/NSF/AURA', fov: [68.53, 46.23] },
+  'NGC 2237': { id: 'noirlab2424a', src: 'noirlab', credit: 'CTIO/NOIRLab/DOE/NSF/AURA. Image Processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin & M. Zamani (NSF NOIRLab)', fov: [94.75, 80.62] },
+  'NGC 7000': { id: 'noao-n7000mosblock', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block', fov: [250.61, 171.37] },
+  'IC 5070': { id: 'noao-n7000mosblock', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block', fov: [250.61, 171.37] },
+  'NGC 6960': { id: 'noao-veil-wiyn-0-9-m', src: 'noirlab', credit: 'T. A. Rector/University of Alaska Anchorage and WIYN/NOIRLab/NSF/AURA', fov: [59.76, 53.04] },
+  'NGC 6992': { id: 'noao1209a', src: 'noirlab', credit: 'T.A. Rector (University of Alaska Anchorage) and WIYN/NOIRLab/NSF/AURA', fov: [173.1, 173.97] },
+  'NGC 104': { id: 'eso1302a', src: 'eso', credit: 'ESO/M.-R. Cioni/VISTA Magellanic Cloud survey. Acknowledgment: Cambridge Astronomical Survey Unit', fov: [46.89, 46.89] },
+  'NGC 4565': { id: 'noao-n4565hugo', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Bruce Hugo and Leslie Gaul/Adam Block', fov: [12.42, 8.39] },
+  'NGC 891': { id: 'iotw2023a', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA. Acknowledgments: PI: M.T. Patterson (New Mexico State University). Image processing: Travis Rector (University of Alaska Anchorage), Mahdi Zamani & Davide de Martin', fov: [18.23, 14.38] },
+  'NGC 1499': { id: 'noao-n1499block', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Adam Block', fov: [102.12, 151.86] },
+  'IC 1396': { id: 'noao1507a', src: 'noirlab', credit: 'T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)', fov: [30.25, 29.99] },
+  'NGC 457': { id: 'noao-n457siark', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Ken and Emilie Siarkiewicz/Adam Block', fov: [17.86, 12.03] },
+  'NGC 2261': { id: 'noao-hnl', src: 'noirlab', credit: 'Mike Pierce, Kent Honeycutt (Indiana)/WIYN/NOIRLab/NSF', fov: [3.33, 3.32] },
+  LMC: { id: 'noao-2123', src: 'noirlab', credit: 'NOIRLab/AURA/NSF', fov: [232.13, 153.66] },
+  M65: { id: 'noao-m65greiner', src: 'noirlab', credit: 'KPNO/NOIRLab/NSF/AURA/Doc. G. and Dick Goddard/Adam Block', fov: [11.99, 8] },
+  M67: { id: 'noao-m67pump', src: 'noirlab', credit: 'Nigel Sharp, Mark Hanna/NOIRLab/NSF/AURA', fov: [34.59, 23.07] },
+  Mars: { id: 'opo0124a', src: 'esahubble', credit: 'NASA/ESA and The Hubble Heritage Team STScI/AURA', fov: null, planet: true },
+  Uranus: { id: 'potw1906a', src: 'esahubble', credit: 'NASA, ESA, A.A. Simon (NASA Goddard), and M.H. Wong and A.I. Hsu (University of California, Berkeley)', fov: null, planet: true },
+  Neptune: { id: 'heic2113e', src: 'esahubble', credit: 'NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley) and the OPAL team.', fov: null, planet: true },
 };
 export function photoFor(o) {
   if (!o) return null;
   const p = o.kind === 'messier' && o.m ? PHOTOS[o.m[0]] : o.kind === 'planet' ? PHOTOS[o.en] : null;
   return p && !p.todo ? p : null; // todo: licence checked, image not fetched yet
 }
-export const photoPage = (p) => p.src === 'eso' ? `https://www.eso.org/public/images/${p.id}/` : `https://esahubble.org/images/${p.id}/`;
-export const photoBy = (p) => p.src === 'eso' ? 'ESO' : 'ESA/Hubble';
+export const photoPage = (p) => p.src === 'eso' ? `https://www.eso.org/public/images/${p.id}/` : p.src === 'noirlab' ? `https://noirlab.edu/public/images/${p.id}/` : `https://esahubble.org/images/${p.id}/`;
+export const photoBy = (p) => p.src === 'eso' ? 'ESO' : p.src === 'noirlab' ? 'NOIRLab' : 'ESA/Hubble';
