@@ -947,7 +947,7 @@ function renderWx(isTonight) {
   el.innerHTML = iconSvg(w.code, 18) + (pv != null ? `<span>${esc(t('wxShort', pv))}</span>` : '');
   el.setAttribute('aria-label', t('wxAria')); el.hidden = false;
   const area = areaFor(st.place.lat, st.place.lon);
-  pop.innerHTML = `<b>${esc(t('wxHead', w.area))}</b>${esc(w.text)}<br>${esc(t('wxPops', w.p18 != null ? w.p18 + '%' : '—', w.p00))}<a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(t('wxLink'))}</a>`;
+  pop.innerHTML = `${esc(w.text)}<br>${esc(t('wxPops', w.p18 != null ? w.p18 + '%' : '—', w.p00))}<a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(w.area)}・${esc(t('wxLink'))}</a>`;
   pop.hidden = !wxOpen;
 }
 { const toggle = (e) => { e.preventDefault(); e.stopPropagation(); wxOpen = !wxOpen; $('wx-pop').hidden = !wxOpen; };

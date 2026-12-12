@@ -95,7 +95,7 @@ export function createPlan(deps) {
   let rowsShown = [], detailIdx = -1, lgKey = 'planLgGood', lgText = '', bestOk = true;
   function render() {
     const el = root(); if (!el || !open) return;
-    let html = seg() + (mode === 'moon' ? '' : `<p class="plan-note small plan-intro">${esc(t('planIntro'))}</p>`);
+    let html = seg();
     rowsShown = []; lgText = '';
     if (mode === 'mw') {
       const rows = compute('mw|' + placeKey(), () => nightRows(30, fixed(MW.ra, MW.dec), 10));
@@ -139,7 +139,7 @@ export function createPlan(deps) {
       else {
         const minAlt = target.kind === 'planet' || target.kind === 'moon' ? 15 : 20;
         const rows = compute('obj|' + objKey(target) + '|' + placeKey(), () => nightRows(30, (d) => objPos(target, d), minAlt));
-        rowsShown = rows; lgText = t('planLgGoodObj', objName(target), minAlt); bestOk = true;
+        rowsShown = rows; lgKey = 'planLgGoodObj'; bestOk = true;
         html += `<p class="plan-note"><b>${esc(objName(target))}</b></p>` + again + list(rows);
       }
     }
