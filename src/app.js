@@ -944,10 +944,10 @@ function renderWx(isTonight) {
   if (isTonight && !wxData) loadWx();
   if (!w || (w.p18 == null && w.p00 == null && !w.text)) { el.hidden = true; pop.hidden = true; return; }
   const pv = w.p18 != null ? w.p18 : w.p00;
-  el.innerHTML = iconSvg(w.code, 18) + (pv != null ? `<span>${esc(pv)}%</span>` : '');
+  el.innerHTML = iconSvg(w.code, 18) + (pv != null ? `<span>${esc(t('wxShort', pv))}</span>` : '');
   el.setAttribute('aria-label', t('wxAria')); el.hidden = false;
   const area = areaFor(st.place.lat, st.place.lon);
-  pop.innerHTML = `${esc(w.text)}<br>${esc(t('wxPops', w.p18 != null ? w.p18 + '%' : '—', w.p00))}<a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(t('wxFrom', w.area))} ›</a>`;
+  pop.innerHTML = `<b>${esc(t('wxHead', w.area))}</b>${esc(w.text)}<br>${esc(t('wxPops', w.p18 != null ? w.p18 + '%' : '—', w.p00))}<a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(t('wxLink'))}</a>`;
   pop.hidden = !wxOpen;
 }
 { const toggle = (e) => { e.preventDefault(); e.stopPropagation(); wxOpen = !wxOpen; $('wx-pop').hidden = !wxOpen; };

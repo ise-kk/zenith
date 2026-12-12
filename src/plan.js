@@ -64,7 +64,7 @@ export function createPlan(deps) {
     return r.lowOnly ? t('planLow') : t('planMoon');
   }
   function axis() { return `<div class="axis"><span></span><span><span>${t('planAx', AX0)}</span><span>${t('planAx', 0)}</span><span>${t('planAx', (AX0 + AXH) % 24)}</span></span><span></span></div>`; }
-  const legend = () => `<div class="legend2"><span><i class="lg-mf"></i>${esc(t(lgKey))}</span><span><i class="lg-dk"></i>${esc(t('planLgDk'))}</span></div>`;
+  const legend = () => `<div class="legend2"><span><i class="lg-mf"></i>${esc(lgText || t(lgKey))}</span><span><i class="lg-dk"></i>${esc(t('planLgDk'))}</span></div>`;
 
   function seg() {
     const B = [['mw', t('planMw')], ['met', t('planMet')], ['moon', t('planMoonT')], ['obj', target ? objName(target) : t('planOther')]];
@@ -72,7 +72,7 @@ export function createPlan(deps) {
   }
 
   function list(rows, extra = () => '', sel = () => false) {
-    return axis() + '<ul class="pl">' + rows.map((r, i) => `<li${sel(r) ? ' class="sel"' : ''}><button type="button" data-pr="${i}"><span class="d">${esc(dayLabel(r.day))}</span>${bar(r)}<span class="r">${esc(extra(r) || rightText(r))}</span></button></li>`).join('') + '</ul>' + legend();
+    return legend() + axis() + '<ul class="pl">' + rows.map((r, i) => `<li${sel(r) ? ' class="sel"' : ''}><button type="button" data-pr="${i}"><span class="d">${esc(dayLabel(r.day))}</span>${bar(r)}<span class="r">${esc(extra(r) || rightText(r))}</span></button></li>`).join('') + '</ul>';
   }
 
   function compute(key, fn) { if (!cache.has(key)) { if (cache.size > 8) cache.delete(cache.keys().next().value); cache.set(key, fn()); } return cache.get(key); }
@@ -92,11 +92,11 @@ export function createPlan(deps) {
     return null;
   }
 
-  let rowsShown = [], detailIdx = -1, lgKey = 'planLgGood', bestOk = true;
+  let rowsShown = [], detailIdx = -1, lgKey = 'planLgGood', lgText = '', bestOk = true;
   function render() {
     const el = root(); if (!el || !open) return;
-    let html = seg();
-    rowsShown = [];
+    let html = seg() + (mode === 'moon' ? '' : `<p class="plan-note small plan-intro">${esc(t('planIntro'))}</p>`);
+    rowsShown = []; lgText = '';
     if (mode === 'mw') {
       const rows = compute('mw|' + placeKey(), () => nightRows(30, fixed(MW.ra, MW.dec), 10));
       if (!rows.some(r => r.best)) {
@@ -106,12 +106,12 @@ export function createPlan(deps) {
         html += `<p class="plan-note">${esc(t('planMwNone'))}${nx ? `<b>${esc(t('planMwNext', dayLabel(nx.day), localHourOf(nx.t) < 12 ? t('planDawn') : t('planEve')))}</b>` : ''}<br>${esc(t('planMwWinter'))}</p>`;
         rowsShown = compute('dark|' + placeKey(), () => nightRows(30, () => ({ alt: 90, az: 0 }), 0));
         lgKey = 'planLgGood'; bestOk = false;
-      } else { html += `<p class="plan-note">${esc(t('planMwLead'))}</p>`; rowsShown = rows; lgKey = 'planLgGoodMw'; bestOk = true; }
+      } else { rowsShown = rows; lgKey = 'planLgGoodMw'; bestOk = true; }
       html += list(rowsShown);
     } else if (mode === 'met') {
       const peaks = S.showerPeaks(new Date(Date.now() - 2 * 864e5)).filter(p => p.zhr >= 10 && p.peak.getTime() - Date.now() < 120 * 864e5);
       const pk = peaks[0];
-      lgKey = 'planLgGoodObj'; bestOk = true;
+      lgKey = 'planLgGoodMet'; bestOk = true;
       if (!pk) html += `<p class="plan-note">${esc(t('planMetNone'))}</p>`;
       else {
         const pms = pk.peak.getTime(), eveMs = pms - (localHourOf(pms) < 12 ? 864e5 : 0), pkKey = dayKey(eveMs);
@@ -139,8 +139,8 @@ export function createPlan(deps) {
       else {
         const minAlt = target.kind === 'planet' || target.kind === 'moon' ? 15 : 20;
         const rows = compute('obj|' + objKey(target) + '|' + placeKey(), () => nightRows(30, (d) => objPos(target, d), minAlt));
-        rowsShown = rows; lgKey = 'planLgGoodObj'; bestOk = true;
-        html += `<p class="plan-note">${esc(t('planObjLead', objName(target), minAlt))}</p>` + again + list(rows);
+        rowsShown = rows; lgText = t('planLgGoodObj', objName(target), minAlt); bestOk = true;
+        html += `<p class="plan-note"><b>${esc(objName(target))}</b></p>` + again + list(rows);
       }
     }
     el.innerHTML = html + `<div class="pdet-slot"></div>`;
@@ -160,9 +160,9 @@ export function createPlan(deps) {
     let rows = '', go = null;
     if (mode === 'moon') {
       if (r.rise) { rows += `<span class="k">${esc(t('planKRise'))}</span>${esc(hm(r.rise))} ${esc(dir(r.az))}（${Math.round(r.az)}°）<br>`; go = r.rise.getTime() + 15 * 60e3; }
-      rows += `<span class="k">${esc(t('planKLit'))}</span>${Math.round(r.lit * 100)}%`;
+      rows += `<span class="k">${esc(t('planKLit'))}</span>${Math.round(r.lit * 100)}%<br>`;
     } else {
-      if (r.dark) rows += `<span class="k">${esc(t('planKDark'))}</span>${esc(hm(new Date(r.dark[0])))}〜${esc(hm(new Date(r.dark[1])))}${esc(r.moonUp ? t('planMoonLit', Math.round(r.moonLit * 100)) : t('planNoMoon'))}<br>`;
+      if (r.dark) rows += `<span class="k">${esc(t('planKDark'))}</span>${esc(hm(new Date(r.dark[0])))}〜${esc(hm(new Date(r.dark[1])))}<br><span class="k">${esc(t('planKMoon'))}</span>${esc(r.moonUp ? t('planMoonLit', Math.round(r.moonLit * 100)) : t('planNoMoon'))}<br>`;
       else rows += `<span class="k">${esc(t('planKDark'))}</span>${esc(t('planNoDark'))}<br>`;
       if (r.best && bestOk) {
         const lab = mode === 'met' ? t('planKRad') : mode === 'mw' ? t('planKMw') : t('planKBest');
