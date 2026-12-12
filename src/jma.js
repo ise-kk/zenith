@@ -46,6 +46,13 @@ export async function fetchForecast(file) {
 }
 
 // the evening of `eveKey` (YYYY-MM-DD, local): JMA's weather for that day and the chance of rain 18–24 and 0–6
+// v67: JMA's words unchanged; only the gaps are tidied. Spaces stay after the first word and around 時々・のち・一時,
+// and before 所により; the rest go: 「くもり　所により　夜のはじめ頃　まで　雨」→「くもり 所により夜のはじめ頃まで雨」
+const LINK = /^(時々|のち|一時)$/;
+function tidy(s) {
+  const w = s.replace(/[\s　]+/g, ' ').trim().split(' ');
+  return w.reduce((a, x, i) => a + (i === 0 ? '' : (i === 1 || LINK.test(x) || LINK.test(w[i - 1]) || x === '所により') ? ' ' : '') + x, '');
+}
 export function tonightFrom(data, area, eveKey, nextKey) {
   const f = data && data[0]; if (!f) return null;
   const ts = f.timeSeries || [];
@@ -61,7 +68,7 @@ export function tonightFrom(data, area, eveKey, nextKey) {
   // stale (JMA updates 5, 11, 17 JST): more than 13 h old is not shown
   if (!(Date.now() - report.getTime() < 13 * 3600e3)) return null;
   return {
-    code: wx.weatherCodes[wi], text: (wx.weathers[wi] || '').replace(/[\s　]+/g, ' ').trim(),
+    code: wx.weatherCodes[wi], text: tidy(wx.weathers[wi] || ''),
     p18: p18 === '' ? null : p18, p00: p00 === '' ? null : p00, area: area.name, report,
   };
 }
