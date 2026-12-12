@@ -238,7 +238,7 @@ const D = {
   planPickHint: { ja: '星図や検索で天体を選び、カードの「観測の計画」を押してください。', en: 'Pick an object on the map or in search, then tap “Plan” on its card.' },
   planObjLead: { ja: (n, a) => `金色は、${n}が高さ${a}°以上で、月のない暗い時間です。`, en: (n, a) => `Gold: ${n} ${a}° or higher, dark and no Moon.` },
   planKRise: { ja: '月の出', en: 'Moonrise' }, planKLit: { ja: '輝面比', en: 'Lit' }, planKDark: { ja: '暗い時間', en: 'Dark' }, planKMoon: { ja: '月', en: 'Moon' },
-  planMoonLit: { ja: (p) => `出ている（${p}%）`, en: (p) => `up (${p}% lit)` }, planNoMoon: { ja: '出ていない', en: 'not up' },
+  planMoonLit: { ja: (p) => `出ている（輝面比 ${p}%）`, en: (p) => `up (${p}% lit)` }, planNoMoon: { ja: '出ていない', en: 'not up' },
   planKRad: { ja: '放射点', en: 'Radiant' }, planKMw: { ja: '天の川', en: 'Milky Way' }, planKBest: { ja: 'いちばん高い', en: 'Highest' },
   planBest: { ja: (h, d, a) => `${h} ${d} ${a}°`, en: (h, d, a) => `${h} ${d} ${a}°` },
   planLowLong: { ja: 'この夜は高く昇りません', en: 'Not high this night' }, planKWx: { ja: '天気', en: 'Weather' },
