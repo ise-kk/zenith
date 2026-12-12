@@ -216,6 +216,7 @@ const D = {
   // v57: weather (JMA), planner, object photos
   wxAria: { ja: '今夜の天気（気象庁の予報）', en: 'Tonight’s weather (JMA forecast)' },
   wxPops: { ja: (a, b) => `降水確率　夜 ${a}${b != null ? `・明け方 ${b}%` : ''}`, en: (a, b) => `Rain/snow: evening ${a}${b != null ? `, late night ${b}%` : ''}` },
+  wxPopH: { ja: '降水確率', en: 'Rain/snow' }, wxEve: { ja: '18〜24時', en: '6 pm–12' }, wxLate: { ja: '0〜6時', en: '12–6 am' },
   wxShort: { ja: (p) => `降水${p}%`, en: (p) => `${p}%` }, wxHead: { ja: (a) => a, en: (a) => a }, wxLink: { ja: '気象庁の予報 ›', en: 'JMA forecast ›' },
   wxFrom: { ja: (a) => `${a}・気象庁の予報をもとに作成`, en: (a) => `${a} · based on the JMA forecast` },
   wxSrcShort: { ja: '気象庁の予報', en: 'JMA forecast' },
