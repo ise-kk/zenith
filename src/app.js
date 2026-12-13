@@ -16,7 +16,8 @@ import { initViewing } from './viewing.js'; // v48 観望会モード (removable
 import { createTour } from './tour.js';
 import { areaFor, fetchForecast, tonightFrom, iconSvg } from './jma.js'; // v57
 import { createGallery } from './gallery.js';
-import { createNotify } from './notify.js';
+import { createNotify, NOTIFY_URL } from './notify.js';
+import { fetchMet, metNight } from './metno.js'; // v68
 import { createPlan } from './plan.js'; // v57
 import { conName, starLabel, starName, starAlt, messierShort, planetName, showerShort, mtype, MESSIER_EN } from './names.js';
 const MESSIER_EN_OF = (m) => MESSIER_EN[m[0]] || '';
@@ -923,16 +924,33 @@ function goNight(ms) {
 
 // ---------- v57: tonight's weather (JMA's forecast, as it is) ----------
 let wxData = null, wxKey = '', wxOpen = false;
-function wxFor(dayMs) { // JMA's weather for the evening of `dayMs` (tonight or tomorrow only), or null
+// v68: outside Japan's forecast areas, MET Norway's forecast (clouds per hour), passed on as it is
+let metData = null;
+const metPlace = () => (Math.round(st.place.lat * 10) / 10).toFixed(1) + ',' + (Math.round(st.place.lon * 10) / 10).toFixed(1);
+function metFor(dayMs) {
+  if (!metData || metData.place !== metPlace()) return null;
+  const w = S.nightWindow(new Date(dayMs), st.place);
+  if (!w.sunset || !w.sunrise) return null;
+  const n = metNight(metData.data, w.sunset.getTime(), w.sunrise.getTime());
+  return n ? { src: 'met', ...n } : null;
+}
+function wxFor(dayMs) { // the forecast for the evening of `dayMs` (tonight or tomorrow only), or null
   const area = areaFor(st.place.lat, st.place.lon);
-  if (!wxData || !area || wxData.area !== area.code) return null;
+  if (!area) return metFor(dayMs);
+  if (!wxData || wxData.area !== area.code) return null;
   const k = dayKey(dayMs), k2 = dayKey(localAt(dayMs, 12).getTime() + DAYMS);
   return tonightFrom(wxData.data, area, k, k2);
 }
 async function loadWx() {
   const area = areaFor(st.place.lat, st.place.lon);
-  if (!area) { wxData = null; return; }
-  const key = area.code + '|' + Math.floor(Date.now() / (30 * 60e3));
+  const slot = Math.floor(Date.now() / (30 * 60e3));
+  if (!area) {
+    const key = 'met|' + metPlace() + '|' + slot;
+    if (key === wxKey) return; wxKey = key;
+    try { metData = { place: metPlace(), data: await fetchMet(NOTIFY_URL, st.place.lat, st.place.lon) }; } catch (e) { metData = null; }
+    renderWx(true); plan.render(); return;
+  }
+  const key = area.code + '|' + slot;
   if (key === wxKey) return; wxKey = key;
   try { const data = await fetchForecast(area.file); wxData = { area: area.code, data }; } catch (e) { wxData = null; }
   renderWx(true); plan.render();
@@ -941,7 +959,8 @@ function renderWx(isTonight) {
   const el = $('wx'), pop = $('wx-pop');
   const eve = liveWin().sunset.getTime();
   const w = isTonight ? wxFor(eve) : null;
-  if (isTonight && !wxData) loadWx();
+  if (isTonight && !w) loadWx();
+  if (w && w.src === 'met') { renderMet(w); return; }
   if (!w || (w.p18 == null && w.p00 == null && !w.text)) { el.hidden = true; pop.hidden = true; return; }
   const pv = w.p18 != null ? w.p18 : w.p00;
   const pvs = w.p18 != null && w.p00 != null && Math.abs(w.p18 - w.p00) >= 20 ? `${w.p18}→${w.p00}` : pv; // v67: show a change through the night
@@ -951,6 +970,18 @@ function renderWx(isTonight) {
   // v67: the two chances of rain as two cells of tonight (18–24, 0–6), shaded by the number
   const cell = (lab, v) => `<span class="pp" style="--p:${v == null ? 0 : v / 100}"><small>${esc(lab)}</small><b>${v == null ? '—' : esc(v) + '%'}</b></span>`;
   pop.innerHTML = `<div class="wxt">${esc(w.text)}</div><div class="pps"><span class="ppl">${esc(t('wxPopH'))}</span>${cell(t('wxEve'), w.p18)}${cell(t('wxLate'), w.p00)}</div><a href="https://www.jma.go.jp/bosai/forecast/#area_type=class10s&area_code=${esc(area.code)}" target="_blank" rel="noopener">${esc(w.area)}・${esc(t('wxLink'))}</a>`;
+  pop.hidden = !wxOpen;
+}
+// v68: MET Norway — cloud cover through tonight, hour by hour (their numbers, shaded like the rain cells)
+function renderMet(w) {
+  const el = $('wx'), pop = $('wx-pop');
+  const cv = Math.abs(w.first - w.last) >= 20 ? `${w.first}→${w.last}` : w.first;
+  el.innerHTML = iconSvg(w.code, 18) + `<span>${esc(t('metShort', cv))}</span>`;
+  el.setAttribute('aria-label', t('metAria')); el.hidden = false;
+  const step = Math.max(1, Math.ceil(w.rows.length / 4)); // four cells, like the two rain cells
+  const cells = w.rows.filter((r, i) => i % step === 0).map((r) => `<span class="pp" style="--p:${r.cloud / 100}"><small>${esc(hm(new Date(r.t)))}</small><b>${Math.round(r.cloud)}%</b></span>`).join('');
+  const rain = w.rain ? `<div class="wxt">${esc(t('metRain'))}</div>` : '';
+  pop.innerHTML = `${rain}<div class="pps"><span class="ppl">${esc(t('metH'))}</span>${cells}</div><a href="https://www.yr.no/en/forecast/hourly-table/${encodeURIComponent(metPlace().replace(',', ', '))}" target="_blank" rel="noopener">${esc(t('metLink'))}</a>`;
   pop.hidden = !wxOpen;
 }
 { const toggle = (e) => { e.preventDefault(); e.stopPropagation(); wxOpen = !wxOpen; $('wx-pop').hidden = !wxOpen; };

@@ -172,7 +172,7 @@ export function createPlan(deps) {
       if (!go && r.dark) go = r.good[0] ? r.good[0][0] : r.dark[0] + 30 * 60e3;
     }
     const wx = weatherFor && weatherFor(r.day);
-    if (wx) rows += `<span class="k">${esc(t('planKWx'))}</span><span class="wxi">${iconSvg(wx.code, 16)}</span>${esc(wx.p18 != null ? wx.p18 + '%' : wx.text)}<small class="wxsrc">${esc(t('wxSrcShort'))}</small>`;
+    if (wx) rows += `<span class="k">${esc(t('planKWx'))}</span><span class="wxi">${iconSvg(wx.code, 16)}</span>${wx.src === 'met' ? esc(t('metShort', Math.abs(wx.first - wx.last) >= 20 ? wx.first + '→' + wx.last : wx.first)) + `<small class="wxsrc">${esc(t('metSrcShort'))}</small>` : esc(wx.p18 != null ? wx.p18 + '%' : wx.text) + `<small class="wxsrc">${esc(t('wxSrcShort'))}</small>`}`;
     slot.innerHTML = `<div class="pdet"><h4>${esc(t('planNight', dayLabel(r.day)))}</h4>${rows}${go ? `<button type="button" class="go">${esc(t('planGo'))} ›</button>` : ''}</div>`;
     const b = slot.querySelector('.go'); if (b) b.addEventListener('click', () => goTime(go));
   }
