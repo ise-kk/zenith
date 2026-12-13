@@ -17,7 +17,7 @@ import { createTour } from './tour.js';
 import { areaFor, fetchForecast, tonightFrom, iconSvg } from './jma.js'; // v57
 import { createGallery } from './gallery.js';
 import { createNotify, NOTIFY_URL } from './notify.js';
-import { fetchMet, metNight } from './metno.js'; // v68
+import { fetchMet, metNight, metAllowed } from './metno.js'; // v68
 import { createPlan } from './plan.js'; // v57
 import { conName, starLabel, starName, starAlt, messierShort, planetName, showerShort, mtype, MESSIER_EN } from './names.js';
 const MESSIER_EN_OF = (m) => MESSIER_EN[m[0]] || '';
@@ -936,7 +936,7 @@ function metFor(dayMs) {
 }
 function wxFor(dayMs) { // the forecast for the evening of `dayMs` (tonight or tomorrow only), or null
   const area = areaFor(st.place.lat, st.place.lon);
-  if (!area) return metFor(dayMs);
+  if (!area) return metAllowed(st.place.lat, st.place.lon) ? metFor(dayMs) : null;
   if (!wxData || wxData.area !== area.code) return null;
   const k = dayKey(dayMs), k2 = dayKey(localAt(dayMs, 12).getTime() + DAYMS);
   return tonightFrom(wxData.data, area, k, k2);
@@ -945,6 +945,7 @@ async function loadWx() {
   const area = areaFor(st.place.lat, st.place.lon);
   const slot = Math.floor(Date.now() / (30 * 60e3));
   if (!area) {
+    if (!metAllowed(st.place.lat, st.place.lon)) { metData = null; renderWx(false); return; } // v68: no forecast here
     const key = 'met|' + metPlace() + '|' + slot;
     if (key === wxKey) return; wxKey = key;
     try { metData = { place: metPlace(), data: await fetchMet(NOTIFY_URL, st.place.lat, st.place.lon) }; } catch (e) { metData = null; }
