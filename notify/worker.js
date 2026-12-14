@@ -67,12 +67,41 @@ async function sendPage(env, origin, cursor, items) {
   return { sent, gone, more: !page.list_complete };
 }
 
+// v68: weather outside Japan — MET Norway's Locationforecast passed on as it is (CC BY 4.0, credit MET Norway).
+// The app sends a place rounded to 0.1° (about 10 km); answers are cached here until MET's own Expires time
+// (at least 30 min), so many readers near one place make one request. Only hourly cloud cover, precipitation and
+// MET's symbol for the next 54 hours go back to the app.
+const MET_UA = 'ZenithSky/1.0 https://ise-kk.github.io/zenith/';
+async function weather(req, url, ctx) {
+  const lat = Math.round(Number(url.searchParams.get('lat')) * 10) / 10, lon = Math.round(Number(url.searchParams.get('lon')) * 10) / 10;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json(req, { ok: false }, 400);
+  const key = new Request(`https://cache.zenith/wx/${lat.toFixed(1)}/${lon.toFixed(1)}`);
+  const cache = caches.default;
+  let hit = await cache.match(key);
+  if (!hit) {
+    const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(1)}&lon=${lon.toFixed(1)}`, { headers: { 'User-Agent': MET_UA, Accept: 'application/json' } });
+    if (!r.ok) return json(req, { ok: false, status: r.status }, 502);
+    const d = await r.json();
+    const ts = (d.properties?.timeseries || []).slice(0, 54).map((x) => {
+      const n1 = x.data?.next_1_hours;
+      return [x.time, x.data?.instant?.details?.cloud_area_fraction ?? null, n1?.details?.precipitation_amount ?? null, n1?.summary?.symbol_code || x.data?.next_6_hours?.summary?.symbol_code || null];
+    });
+    const exp = Date.parse(r.headers.get('Expires') || '') || 0;
+    const ttl = Math.max(1800, Math.min(4 * 3600, Math.round((exp - Date.now()) / 1000)));
+    hit = new Response(JSON.stringify({ ok: true, updated: d.properties?.meta?.updated_at || null, ts }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` } });
+    ctx.waitUntil(cache.put(key, hit.clone()));
+  }
+  const body = await hit.text();
+  return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900', ...cors(req) } });
+}
+
 function today17() { const now = new Date(Date.now() + 9 * 3600e3); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 8)); }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
+    if (url.pathname === '/wx' && req.method === 'GET') return weather(req, url, ctx);
     if (url.pathname === '/vapid' && req.method === 'GET') return json(req, { key: (await vapid(env)).pub });
     if (url.pathname === '/sub' && req.method === 'POST') {
       if (Number(req.headers.get('Content-Length') || 0) > 2000) return json(req, { ok: false }, 413);
