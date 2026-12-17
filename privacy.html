@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060b">
+<title>プライバシーポリシー — Zenith</title>
+<meta name="description" content="Zenith — 今夜の空 のプライバシーポリシー">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { color-scheme: dark; --bg: #04060b; --fg: #e8e6df; --dim: #9a9890; --line: #1e2430; --acc: #e9c46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 680px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px calc(48px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  a { color: var(--acc); }
+  .lang a { color: var(--dim); text-decoration: none; margin-left: 10px; font-size: 14px; }
+  .lang a[aria-current] { color: var(--fg); }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  h2 { font-size: 16px; font-weight: 600; margin: 32px 0 6px; color: var(--acc); }
+  p, li { color: var(--fg); }
+  ul { padding-left: 1.2em; margin: 6px 0; }
+  li { margin: 4px 0; }
+  .dim { color: var(--dim); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 500; }
+  /* the table reads as one block per case at every width: three columns wrapped word by word on phones */
+  table, tbody, tr, td { display: block; } tr:first-child { display: none; }
+  tr { border-top: 1px solid var(--line); padding: 12px 0; } td { border: 0; padding: 2px 0; }
+  td:first-child { font-weight: 600; font-size: 15px; } td[data-k] { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 4px; }
+  td[data-k]::before { content: attr(data-k); color: var(--dim); }
+  [lang="en"] td[data-k] { grid-template-columns: 3.5em 1fr; }
+  [lang="en"] [data-ja], [lang="ja"] [data-en] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<header><h1><span data-ja>プライバシーポリシー</span><span data-en>Privacy policy</span></h1>
+<nav class="lang"><a href="#ja" data-l="ja">日本語</a><a href="#en" data-l="en">English</a></nav></header>
+<p class="dim"><span data-ja>Zenith — 今夜の空（ウェブ版とスマホアプリ版）</span><span data-en>Zenith — Tonight's Sky (web and app)</span> · <span data-ja>2026年12月17日</span><span data-en>17 December 2026</span></p>
+
+<section data-ja>
+<h2>まとめ</h2>
+<ul>
+  <li>アカウント登録はありません。名前・メールアドレスなどは預かりません。</li>
+  <li>広告、アクセス解析、ほかの会社の追跡用の仕組みは使っていません。</li>
+  <li>現在地・カメラの映像・読み込んだ写真は、この端末の中だけで使います。</li>
+  <li>外に出るのは、天気とお知らせのために必要な最小限の情報だけです（下の表）。</li>
+</ul>
+
+<h2>端末の中だけで使うもの</h2>
+<ul>
+  <li><b>現在地</b>：星の位置や日の入りを計算するために使い、選んだ場所は端末に保存します。</li>
+  <li><b>カメラの映像</b>：「かざす」で空に重ねて表示するだけで、録画・送信はしません。</li>
+  <li><b>写真</b>：読み込んだ写真に星の名前を重ねるために端末の中で解析します。写真の位置情報は読みません。保存・共有する画像には位置情報を入れません。</li>
+  <li><b>向きのセンサー</b>：スマホの向きに合わせて星図を動かすためだけに使います。</li>
+  <li><b>設定</b>：言語・表示などは端末に保存します。</li>
+</ul>
+
+<h2>外と通信するとき</h2>
+<table>
+  <tr><th>いつ</th><th>送るもの</th><th>送り先</th></tr>
+  <tr><td>アプリ・データの読み込み</td><td data-k="送るもの">通常のアクセス（IPアドレスなど）</td><td data-k="送り先">GitHub Pages（このサイトの置き場所）</td></tr>
+  <tr><td>人工衛星の軌道データが古いとき</td><td data-k="送るもの">通常のアクセスのみ</td><td data-k="送り先">CelesTrak（公開データ）</td></tr>
+  <tr><td>日本の天気</td><td data-k="送るもの">府県予報区の番号だけ（位置は送りません）</td><td data-k="送り先">気象庁</td></tr>
+  <tr><td>日本・中国本土・韓国以外の天気</td><td data-k="送るもの">約10km単位に丸めた場所だけ</td><td data-k="送り先">Zenith の中継（Cloudflare）→ MET Norway。あなたのIPアドレスは MET Norway に届きません。中継は誰が問い合わせたかを保存しません。</td></tr>
+  <tr><td>「お知らせ」をオンにしたとき</td><td data-k="送るもの">ブラウザ・端末が作る通知の宛先と、選んだお知らせの種類だけ（場所は送りません）</td><td data-k="送り先">Zenith の中継（Cloudflare）。オフにすると消します。</td></tr>
+</table>
+<p class="dim">中継（Cloudflare Workers）や GitHub Pages、Cloudflare は、運営のために通信の記録（IPアドレスなど）を一時的に扱うことがあります。Zenith がそれを使って利用者を調べることはありません。</p>
+
+<h2>第三者への提供</h2>
+<p>上の表の送り先に、表の範囲で送る以外に、情報を第三者に渡すことはありません。販売もしません。</p>
+
+<h2>お子さまの利用</h2>
+<p>年齢に関係なく使えます。個人を特定する情報は集めていません。</p>
+
+<h2>変更</h2>
+<p>内容を変えるときは、このページを更新し、日付を改めます。</p>
+
+<h2>お問い合わせ</h2>
+<p><a href="https://github.com/ise-kk/zenith/issues">GitHub の Issues</a> からお寄せください。</p>
+</section>
+
+<section data-en>
+<h2>In short</h2>
+<ul>
+  <li>No sign-up. We hold no names, e-mail addresses or accounts.</li>
+  <li>No ads, no analytics, no third-party tracking.</li>
+  <li>Your location, the camera view and photos you open are used only on your device.</li>
+  <li>Only the little needed for weather and notifications ever leaves it (table below).</li>
+</ul>
+
+<h2>Used only on your device</h2>
+<ul>
+  <li><b>Location</b>: to work out where the stars are and when the sun sets. The place you pick is saved on the device.</li>
+  <li><b>Camera</b>: shown under the sky map in “Hold up”; never recorded or sent.</li>
+  <li><b>Photos</b>: analysed on the device to label the stars. Their location data is not read, and images you save or share carry none.</li>
+  <li><b>Motion sensors</b>: only to turn the map with your phone.</li>
+  <li><b>Settings</b>: language and display choices are saved on the device.</li>
+</ul>
+
+<h2>When the app goes online</h2>
+<table>
+  <tr><th>When</th><th>What is sent</th><th>To</th></tr>
+  <tr><td>Loading the app and its data</td><td data-k="Sent">An ordinary request (IP address and so on)</td><td data-k="To">GitHub Pages, where the app is hosted</td></tr>
+  <tr><td>Orbit data out of date</td><td data-k="Sent">An ordinary request only</td><td data-k="To">CelesTrak (public data)</td></tr>
+  <tr><td>Weather in Japan</td><td data-k="Sent">Only the forecast area's number — never your position</td><td data-k="To">Japan Meteorological Agency</td></tr>
+  <tr><td>Weather elsewhere (except mainland China and South Korea)</td><td data-k="Sent">Only your place rounded to about 10 km</td><td data-k="To">Zenith's relay (Cloudflare) → MET Norway. MET Norway never sees your IP address, and the relay keeps no record of who asked.</td></tr>
+  <tr><td>Notifications turned on</td><td data-k="Sent">Only the notification address your browser or phone creates and the kinds you chose — no location</td><td data-k="To">Zenith's relay (Cloudflare). Turning them off deletes it.</td></tr>
+</table>
+<p class="dim">GitHub Pages and Cloudflare may briefly handle connection records (such as IP addresses) to run their services. Zenith does not use them to learn about you.</p>
+
+<h2>Sharing</h2>
+<p>Nothing is shared with anyone beyond what the table above describes, and nothing is sold.</p>
+
+<h2>Children</h2>
+<p>Anyone can use Zenith. It collects nothing that identifies a person.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, this page and its date will be updated.</p>
+
+<h2>Contact</h2>
+<p>Please use <a href="https://github.com/ise-kk/zenith/issues">GitHub Issues</a>.</p>
+</section>
+<p class="dim" style="margin-top:40px"><a href="./">Zenith</a> · <a href="about.html"><span data-ja>Zenith について</span><span data-en>About Zenith</span></a></p>
+</main>
+<script>
+  // language: #en / #ja in the address, else the app's saved choice, else the browser's
+  function pick() {
+    let l = location.hash.slice(1);
+    if (l !== 'ja' && l !== 'en') { try { l = JSON.parse(localStorage.getItem('zenith.lang')); } catch (e) { l = null; } }
+    if (l !== 'ja' && l !== 'en') l = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+    document.documentElement.lang = l;
+    document.querySelectorAll('.lang a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.l === l));
+    document.title = l === 'ja' ? 'プライバシーポリシー — Zenith' : 'Privacy policy — Zenith';
+  }
+  addEventListener('hashchange', pick); pick();
+</script>
+</body>
+</html>

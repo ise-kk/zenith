@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060b">
+<title>Zenith — 今夜の空</title>
+<meta name="description" content="いまの場所から見える星空を星図で。今夜の見どころ、ISS・流星群の時刻、スマホをかざして星の名前。無料・広告なし・登録なし。">
+<meta property="og:title" content="Zenith — 今夜の空">
+<meta property="og:description" content="いまの場所から見える星空を星図で。今夜の見どころ、ISS・流星群の時刻、スマホをかざして星の名前。無料・広告なし・登録なし。">
+<meta property="og:image" content="https://ise-kk.github.io/zenith/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { color-scheme: dark; --bg: #04060b; --fg: #e8e6df; --dim: #9a9890; --line: #1e2430; --acc: #e9c46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 760px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px calc(56px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { letter-spacing: .32em; font-size: 13px; color: var(--dim); }
+  .lang a { color: var(--dim); text-decoration: none; margin-left: 10px; font-size: 14px; }
+  .lang a[aria-current] { color: var(--fg); }
+  a { color: var(--acc); }
+  h1 { font-size: 28px; font-weight: 600; margin: 28px 0 8px; line-height: 1.4; }
+  .lead { color: var(--dim); margin: 0 0 22px; }
+  .open { display: inline-block; padding: 10px 22px; border: 1px solid var(--acc); border-radius: 999px; color: var(--acc); text-decoration: none; }
+  .tags { color: var(--dim); font-size: 14px; margin-top: 14px; }
+  .shots { display: flex; gap: 14px; overflow-x: auto; margin: 36px -22px 8px; padding: 0 22px 8px; scroll-snap-type: x mandatory; }
+  .shots figure { margin: 0; flex: 0 0 min(62vw, 240px); scroll-snap-align: start; }
+  .shots img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); display: block; }
+  .shots figcaption { font-size: 13px; color: var(--dim); margin-top: 6px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 36px 0 6px; color: var(--acc); }
+  ul { padding-left: 1.2em; margin: 6px 0; } li { margin: 6px 0; }
+  .dim { color: var(--dim); font-size: 14px; }
+  [lang="en"] [data-ja], [lang="ja"] [data-en] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">ZENITH</span><nav class="lang"><a href="#ja" data-l="ja">日本語</a><a href="#en" data-l="en">English</a></nav></header>
+
+<h1><span data-ja>今夜、いまいる場所から<br>見える空を。</span><span data-en>The sky you can see<br>tonight, from where you are.</span></h1>
+<p class="lead"><span data-ja>星図・今夜の見どころ・ISS や流星群の時刻。スマホをかざせば星の名前、撮った写真にも星の名前を重ねられます。</span><span data-en>A star map, tonight's highlights, and when to look for the ISS or a meteor shower. Hold up your phone to name the stars, or label the stars in a photo you took.</span></p>
+<a class="open" href="./"><span data-ja>Zenith を開く</span><span data-en>Open Zenith</span></a>
+<p class="tags"><span data-ja>無料 · 広告なし · 登録なし · 日本語 / English</span><span data-en>Free · No ads · No sign-up · English / 日本語</span></p>
+
+<div class="shots">
+  <figure><img src="about/sky.jpg" width="540" height="1169" alt="" loading="lazy"><figcaption><span data-ja>いまの空</span><span data-en>The sky now</span></figcaption></figure>
+  <figure><img src="about/tonight.jpg" width="540" height="1169" alt="" loading="lazy"><figcaption><span data-ja>今夜の流れ</span><span data-en>Tonight, hour by hour</span></figcaption></figure>
+  <figure><img src="about/photos.jpg" width="540" height="1169" alt="" loading="lazy"><figcaption><span data-ja>写真で見る</span><span data-en>Photos</span></figcaption></figure>
+</div>
+<p class="dim"><span data-ja>画面の天体写真：NASA・ESA・ESO・NOIRLab ほか（出典はアプリ内の各写真に表示）</span><span data-en>Photos on screen: NASA, ESA, ESO, NOIRLab and others (credited on each photo in the app)</span></p>
+
+<section data-ja>
+<h2>できること</h2>
+<ul>
+  <li><b>いまの空</b>：星・星座（IAU の公式の形）・惑星・月・天の川を、時刻を動かしながら。</li>
+  <li><b>今夜の見どころ</b>：日の入りから明け方まで、何がいつどこに見えるか。流星群・月食・惑星の接近も。</li>
+  <li><b>人工衛星</b>：ISS やスターリンクの列が、いつ、どの方角を通るか。</li>
+  <li><b>空にかざす</b>：スマホを向けた方向の星の名前を表示。</li>
+  <li><b>写真に星の名前</b>：撮った星空の写真に、写っている星の名前を重ねる。</li>
+  <li><b>観測と撮影の計画</b>：天の川・流星群・好きな天体が、どの夜のどの時間に見ごろか。</li>
+  <li><b>写真で見る</b>：今夜見える天体を、宇宙望遠鏡などの写真で。</li>
+  <li><b>天気</b>：日本は気象庁の予報、海外は MET Norway の雲量（中国本土・韓国を除く）。</li>
+  <li><b>お知らせ</b>：流星群・食・天体の接近を夕方に。</li>
+</ul>
+<h2>大事にしていること</h2>
+<ul>
+  <li>本物と違うものを、本物らしく見せない。計算できないものは「目安」と書きます。</li>
+  <li>現在地・カメラ・写真は端末の中だけで使います（<a href="privacy.html">プライバシーポリシー</a>）。</li>
+  <li>スマホで軽く。インストールせずにブラウザでそのまま使えます。</li>
+</ul>
+<h2>お問い合わせ</h2>
+<p><a href="https://github.com/ise-kk/zenith/issues">GitHub の Issues</a> へ。</p>
+</section>
+
+<section data-en>
+<h2>What it does</h2>
+<ul>
+  <li><b>The sky now</b>: stars, constellations (in the IAU's official figures), planets, the Moon and the Milky Way, at any time you choose.</li>
+  <li><b>Tonight</b>: what is up, when and where, from sunset to dawn — meteor showers, eclipses and close pairings too.</li>
+  <li><b>Satellites</b>: when and where the ISS or a Starlink train passes.</li>
+  <li><b>Hold up</b>: point your phone at the sky to name the stars.</li>
+  <li><b>Label a photo</b>: put star names on a night-sky photo you took.</li>
+  <li><b>Plan a night</b>: which nights and hours are best for the Milky Way, a meteor shower or any object.</li>
+  <li><b>Photos</b>: tonight's sights in pictures from space telescopes and observatories.</li>
+  <li><b>Weather</b>: the Japan Meteorological Agency's forecast in Japan; MET Norway's cloud cover elsewhere (except mainland China and South Korea).</li>
+  <li><b>Notifications</b>: meteor showers, eclipses and close pairings, in the early evening.</li>
+</ul>
+<h2>What matters to us</h2>
+<ul>
+  <li>Nothing made to look real that isn't. What can't be calculated is marked as an estimate.</li>
+  <li>Your location, camera and photos stay on your device (<a href="privacy.html">privacy policy</a>).</li>
+  <li>Light on your phone, and nothing to install — it runs in the browser.</li>
+</ul>
+<h2>Contact</h2>
+<p>Please use <a href="https://github.com/ise-kk/zenith/issues">GitHub Issues</a>.</p>
+</section>
+</main>
+<script>
+  function pick() {
+    let l = location.hash.slice(1);
+    if (l !== 'ja' && l !== 'en') { try { l = JSON.parse(localStorage.getItem('zenith.lang')); } catch (e) { l = null; } }
+    if (l !== 'ja' && l !== 'en') l = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+    document.documentElement.lang = l;
+    document.querySelectorAll('.lang a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.l === l));
+    document.title = l === 'ja' ? 'Zenith — 今夜の空' : 'Zenith — Tonight’s Sky';
+  }
+  addEventListener('hashchange', pick); pick();
+</script>
+</body>
+</html>
