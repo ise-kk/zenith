@@ -1,3 +1,4 @@
+import { magvar } from './vendor/magvar/magvar.js';
 // "かざすモード": point the phone at the sky. Orientation sensors -> camera basis in
 // local East-North-Up coordinates -> gnomonic (pinhole) projection of the live sky.
 // Without sensors (PC, Claude viewer) the view is dragged by hand.
@@ -30,9 +31,14 @@ export { rotAtoB, mv, mm, mt };
 const altaz = (d) => ({ alt: Math.asin(Math.max(-1, Math.min(1, d[2]))) / D2R, az: (Math.atan2(d[0], d[1]) / D2R + 360) % 360 });
 
 // Rough magnetic declination for Japan (deg, east positive). West ~7.6° in Tokyo, ~9.3° in Sapporo, ~5° in Naha.
-export function declinationJapan(lat, lon) {
-  if (lat < 20 || lat > 46 || lon < 122 || lon > 150) return 0;
-  return -(7.6 + 0.23 * (lat - 35.7));
+// v69: magnetic declination (east +) from the World Magnetic Model 2025 (NOAA/BGS, public domain), via magvar
+// (MIT, src/vendor/magvar). Before v69 a straight-line fit for Japan only, and 0 elsewhere — up to ~20° off abroad.
+// Cached per place (0.1°) and day; the field changes by about 0.1° a year.
+let declMemo = { k: '', v: 0 };
+export function declination(lat, lon) {
+  const k = `${lat.toFixed(1)},${lon.toFixed(1)},${new Date().toISOString().slice(0, 10)}`;
+  if (declMemo.k !== k) { let v = 0; try { v = magvar(lat, lon, 0); } catch (e) { } declMemo = { k, v: Number.isFinite(v) ? v : 0 }; }
+  return declMemo.v;
 }
 
 // W3C DeviceOrientation (alpha, beta, gamma) -> device axes in ENU (columns of Rz(a)Rx(b)Ry(g)).
@@ -126,7 +132,7 @@ export function createAR(deps) {
     }
     alpha = alpha + userOffset; // manual fine-tune (horizontal drag follows the finger)
     // magnetic -> true north
-    alpha = alpha - declinationJapan(st.place.lat, st.place.lon);
+    alpha = alpha - declination(st.place.lat, st.place.lon);
     const b = basisFromEuler(alpha, e.beta, e.gamma);
     // screen rotation
     const th = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D2R;
@@ -877,5 +883,5 @@ export function createAR(deps) {
   $('cb-cancel').addEventListener('click', endCalib);
   addEventListener('resize', () => { if (on) { resize(); renderCalib(); } });
   document.addEventListener('visibilitychange', async () => { if (on && document.visibilityState === 'visible' && navigator.wakeLock) { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { } } });
-  return { open, close, isOn: () => on, setTarget, setView, _look: (alt, az) => { look = { alt, az }; }, _starPts: () => starPts, _lookTarget: () => { const p = arTarget && OI.posOf(arTarget, new Date(st.t)); if (p) look = { alt: p.alt, az: p.az }; return p; }, _align: { get R() { return alignR; }, start: startAlign, go: doAlign, get cand() { return alignCand; } }, _photo: PH, _cal: { solveCalib, startCalib, get cal() { return cal; }, set target(b) { target = b; sensor = true; lastEvt = performance.now(); recent.length = 0; } } };
+  return { open, close, isOn: () => on, _cam: () => cam, setTarget, setView, _look: (alt, az) => { look = { alt, az }; }, _starPts: () => starPts, _lookTarget: () => { const p = arTarget && OI.posOf(arTarget, new Date(st.t)); if (p) look = { alt: p.alt, az: p.az }; return p; }, _align: { get R() { return alignR; }, start: startAlign, go: doAlign, get cand() { return alignCand; } }, _photo: PH, _cal: { solveCalib, startCalib, get cal() { return cal; }, set target(b) { target = b; sensor = true; lastEvt = performance.now(); recent.length = 0; } } };
 }
