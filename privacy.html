@@ -25,11 +25,12 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
   th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line); }
   th { color: var(--dim); font-weight: 500; }
-  @media (max-width: 600px) {
-    table, tbody, tr, td { display: block; } tr:first-child { display: none; }
-    tr { border-top: 1px solid var(--line); padding: 10px 0; } td { border: 0; padding: 2px 0; }
-    td:first-child { font-weight: 600; } td[data-k]::before { content: attr(data-k) "："; color: var(--dim); }
-  }
+  /* the table reads as one block per case at every width: three columns wrapped word by word on phones */
+  table, tbody, tr, td { display: block; } tr:first-child { display: none; }
+  tr { border-top: 1px solid var(--line); padding: 12px 0; } td { border: 0; padding: 2px 0; }
+  td:first-child { font-weight: 600; font-size: 15px; } td[data-k] { display: grid; grid-template-columns: 5.5em 1fr; gap: 0 4px; }
+  td[data-k]::before { content: attr(data-k); color: var(--dim); }
+  [lang="en"] td[data-k] { grid-template-columns: 3.5em 1fr; }
   [lang="en"] [data-ja], [lang="ja"] [data-en] { display: none; }
 </style>
 </head>
@@ -63,7 +64,7 @@
   <tr><td>アプリ・データの読み込み</td><td data-k="送るもの">通常のアクセス（IPアドレスなど）</td><td data-k="送り先">GitHub Pages（このサイトの置き場所）</td></tr>
   <tr><td>人工衛星の軌道データが古いとき</td><td data-k="送るもの">通常のアクセスのみ</td><td data-k="送り先">CelesTrak（公開データ）</td></tr>
   <tr><td>日本の天気</td><td data-k="送るもの">府県予報区の番号だけ（位置は送りません）</td><td data-k="送り先">気象庁</td></tr>
-  <tr><td>日本・中国本土・韓国以外の天気</td><td data-k="送るもの">約10km単位に丸めた場所だけ</td><td data-k="送り先">Zenith の中継（Cloudflare）→ MET Norway。MET Norway には中継から問い合わせるので、あなたのIPアドレスは届きません。中継は予報の答えを一時的に保存しますが、誰が問い合わせたかは保存しません。</td></tr>
+  <tr><td>日本・中国本土・韓国以外の天気</td><td data-k="送るもの">約10km単位に丸めた場所だけ</td><td data-k="送り先">Zenith の中継（Cloudflare）→ MET Norway。あなたのIPアドレスは MET Norway に届きません。中継は誰が問い合わせたかを保存しません。</td></tr>
   <tr><td>「お知らせ」をオンにしたとき</td><td data-k="送るもの">ブラウザ・端末が作る通知の宛先と、選んだお知らせの種類だけ（場所は送りません）</td><td data-k="送り先">Zenith の中継（Cloudflare）。オフにすると消します。</td></tr>
 </table>
 <p class="dim">中継（Cloudflare Workers）や GitHub Pages、Cloudflare は、運営のために通信の記録（IPアドレスなど）を一時的に扱うことがあります。Zenith がそれを使って利用者を調べることはありません。</p>
@@ -105,7 +106,7 @@
   <tr><td>Loading the app and its data</td><td data-k="Sent">An ordinary request (IP address and so on)</td><td data-k="To">GitHub Pages, where the app is hosted</td></tr>
   <tr><td>Orbit data out of date</td><td data-k="Sent">An ordinary request only</td><td data-k="To">CelesTrak (public data)</td></tr>
   <tr><td>Weather in Japan</td><td data-k="Sent">Only the forecast area's number — never your position</td><td data-k="To">Japan Meteorological Agency</td></tr>
-  <tr><td>Weather elsewhere (except mainland China and South Korea)</td><td data-k="Sent">Only your place rounded to about 10 km</td><td data-k="To">Zenith's relay (Cloudflare) → MET Norway. MET Norway is asked by the relay, so it never sees your IP address. The relay briefly keeps the forecast, not who asked.</td></tr>
+  <tr><td>Weather elsewhere (except mainland China and South Korea)</td><td data-k="Sent">Only your place rounded to about 10 km</td><td data-k="To">Zenith's relay (Cloudflare) → MET Norway. MET Norway never sees your IP address, and the relay keeps no record of who asked.</td></tr>
   <tr><td>Notifications turned on</td><td data-k="Sent">Only the notification address your browser or phone creates and the kinds you chose — no location</td><td data-k="To">Zenith's relay (Cloudflare). Turning them off deletes it.</td></tr>
 </table>
 <p class="dim">GitHub Pages and Cloudflare may briefly handle connection records (such as IP addresses) to run their services. Zenith does not use them to learn about you.</p>
