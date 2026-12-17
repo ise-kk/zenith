@@ -36,6 +36,8 @@ export function createNotify({ $ }) {
       b.querySelector('small').textContent = t(v ? 'ntfOn' : 'ntfOff');
       b.disabled = s !== 'ok' || busy;
     });
+    const tb = root.querySelector('[data-ntftest]');
+    if (tb) { tb.closest('li').hidden = !(s === 'ok' && on.length); tb.disabled = busy; }
     const n = msg || (s === 'ios' ? t('ntfIos') : s === 'unsupported' ? t('ntfNo') : s === 'denied' ? t('ntfDenied') : t('ntfNote'));
     note.textContent = n;
   }
@@ -66,11 +68,33 @@ export function createNotify({ $ }) {
         const sub = await subscription();
         const r = await fetch(url + '/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), topics: next }) });
         if (!r.ok) throw new Error('relay');
+        const j = await r.json().catch(() => ({}));
+        if (j.hello != null && !(j.hello >= 200 && j.hello < 300)) { on = next; save(on); busy = false; render(t('ntfSendFail', String(j.hello))); return; } // v70
       }
       on = next; save(on); busy = false; render();
     } catch (e) { busy = false; render(t('ntfFail')); }
   }
-  root.addEventListener('click', (e) => { const b = e.target.closest('[data-ntf]'); if (b) toggle(b.dataset.ntf); });
+  // v70: send one test message to this phone, and say plainly if the push service refused it
+  async function test() {
+    if (busy || state() !== 'ok' || !on.length) return;
+    busy = true; render(t('ntfTesting'));
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      const post = (path, body) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+      if (!sub) sub = await subscription();
+      let j = await post('/test', { sub: sub.toJSON(), lang: document.documentElement.lang });
+      if (j.registered === false || j.status === 404 || j.status === 410) { // the relay lost it, or the address expired: register again
+        if (j.status === 404 || j.status === 410) { await sub.unsubscribe().catch(() => { }); sub = await subscription(); }
+        const r = await post('/sub', { sub: sub.toJSON(), topics: on });
+        j = { ok: r.hello >= 200 && r.hello < 300, status: r.hello, again: true };
+      }
+      busy = false;
+      let why = j.reason || ''; try { why = JSON.parse(why).reason || why; } catch (e) { }
+      render(j.wait ? t('ntfWait') : j.ok ? t('ntfSent') : t('ntfSendFail', [j.status, why].filter(Boolean).join(' ')));
+    } catch (e) { busy = false; render(t('ntfFail')); }
+  }
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-ntf]'); if (b) toggle(b.dataset.ntf); if (e.target.closest('[data-ntftest]')) test(); });
   if (url) root.closest('.ntf-wrap')?.removeAttribute('hidden');
   render();
   return { render };
