@@ -259,6 +259,10 @@ const D = {
   ntfIos: { ja: 'iPhone では、このアプリをホーム画面に追加してから開くと使えます（共有ボタン →「ホーム画面に追加」）。', en: 'On iPhone, add this app to your Home Screen first (Share → Add to Home Screen), then open it from there.' },
   ntfNo: { ja: 'このブラウザは通知に対応していません。', en: 'This browser does not support notifications.' },
   ntfDenied: { ja: '通知が許可されていません。端末の設定で、このアプリの通知を許可してください。', en: 'Notifications are blocked. Allow them for this app in your device settings.' },
+  ntfTest: { ja: 'テスト通知を送る', en: 'Send a test notification' }, ntfTesting: { ja: '送っています…', en: 'Sending…' },
+  ntfSent: { ja: '送りました。数秒で届きます。', en: 'Sent. It should arrive in a few seconds.' },
+  ntfWait: { ja: '1分ほど待ってから、もう一度どうぞ。', en: 'Please wait a minute and try again.' },
+  ntfSendFail: { ja: (r) => `通知を送れませんでした（${r}）。`, en: (r) => `The notification could not be sent (${r}).` },
   ntfFail: { ja: 'うまく設定できませんでした。通信できる場所で、もう一度お試しください。', en: 'Could not change the setting. Please try again with a connection.' },
   // v63: gallery
   galH: { ja: '写真で見る', en: 'Photos' },
