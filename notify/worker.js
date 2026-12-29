@@ -6,7 +6,7 @@
 // Stored (KV "SUBS"): one key per subscription, the subscription itself in the key's metadata
 // (so one list() reads everything). Nothing else about the reader is kept: no place, no IP.
 // The VAPID key pair is made here on first use and never leaves this Worker.
-import { newVapid, send } from './webpush.js';
+import { newVapid, send, sendDetail } from './webpush.js';
 import { tonight, messageFor } from './events.js';
 
 const ORIGINS = ['https://ise-kk.github.io'];
@@ -118,6 +118,21 @@ export default {
         hello = await send(b.sub, { title: 'お知らせをオンにしました', body: `${topics.map((x) => names[x]).join('・')}の日の夕方5時半ごろにお届けします。`, tag: 'zenith-hello', url: './#more' }, await vapid(env), SUBJECT).catch(() => 0);
       }
       return json(req, { ok: true, topics, hello });
+    }
+    if (url.pathname === '/test' && req.method === 'POST') { // v70: one test message to this subscription, with the push service's answer
+      if (Number(req.headers.get('Content-Length') || 0) > 2000) return json(req, { ok: false }, 413);
+      const b = await req.json().catch(() => null);
+      if (!b || !validSub(b.sub)) return json(req, { ok: false }, 400);
+      const k = await keyOf(b.sub.endpoint);
+      const had = await env.SUBS.getWithMetadata(k);
+      if (!had.metadata) return json(req, { ok: false, registered: false });
+      const lim = 'test:' + k;
+      if (await env.SUBS.get(lim)) return json(req, { ok: false, wait: true });
+      await env.SUBS.put(lim, '1', { expirationTtl: 60 });
+      const ja = b.lang !== 'en';
+      const r = await sendDetail(b.sub, { title: ja ? 'テスト通知' : 'Test notification', body: ja ? 'Zenith のお知らせは届いています。' : 'Zenith notifications are reaching you.', tag: 'zenith-test', url: './#more' }, await vapid(env), SUBJECT).catch((e) => ({ status: 0, reason: String(e).slice(0, 160) }));
+      if (r.status === 404 || r.status === 410) await env.SUBS.delete(k);
+      return json(req, { ok: r.status >= 200 && r.status < 300, ...r });
     }
     if (url.pathname === '/unsub' && req.method === 'POST') {
       const b = await req.json().catch(() => null);

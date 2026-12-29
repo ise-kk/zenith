@@ -52,4 +52,17 @@ export async function send(sub, payload, vapid, subject, ttl = 12 * 3600) {
   return r.status;
 }
 
+// v70: the same, also returning the push service's reason on failure (Apple answers e.g. {"reason":"BadJwtToken"})
+export async function sendDetail(sub, payload, vapid, subject, ttl = 12 * 3600) {
+  const body = await encrypt(JSON.stringify(payload), sub.keys.p256dh, sub.keys.auth);
+  const r = await fetch(sub.endpoint, {
+    method: 'POST',
+    headers: { Authorization: await vapidHeader(sub.endpoint, vapid, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: 'high' },
+    body,
+  });
+  let reason = '';
+  if (!r.ok) { try { reason = (await r.text()).slice(0, 160); } catch (e) { } }
+  return { status: r.status, reason };
+}
+
 export const _test = { b64u, unb64u, vapidHeader };
